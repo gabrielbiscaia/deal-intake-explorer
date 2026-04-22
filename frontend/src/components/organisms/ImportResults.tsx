@@ -1,3 +1,4 @@
+import { StatCard } from '../molecules';
 import type { ImportReport } from '../../types/deals';
 import styles from './ImportResults.module.css';
 
@@ -10,13 +11,13 @@ export function ImportResults({ report }: Props) {
   return (
     <div className={styles.results}>
       <div className={styles.summary}>
-        <Stat label="Imported" value={report.imported} tone="imported" />
-        <Stat
+        <StatCard label="Imported" value={report.imported} tone="success" />
+        <StatCard
           label="Skipped duplicates"
           value={report.skipped_duplicate}
-          tone="skipped"
+          tone="warning"
         />
-        <Stat label="Invalid" value={invalidCount} tone="invalid" />
+        <StatCard label="Invalid" value={invalidCount} tone="danger" />
       </div>
 
       {invalidCount > 0 && (
@@ -54,27 +55,6 @@ export function ImportResults({ report }: Props) {
           </div>
         </section>
       )}
-    </div>
-  );
-}
-
-type StatProps = {
-  label: string;
-  value: number;
-  tone: 'imported' | 'skipped' | 'invalid';
-};
-
-function Stat({ label, value, tone }: StatProps) {
-  const toneClass =
-    tone === 'imported'
-      ? styles.statImported
-      : tone === 'skipped'
-        ? styles.statSkipped
-        : styles.statInvalid;
-  return (
-    <div className={`${styles.stat} ${toneClass}`}>
-      <span className={styles.statLabel}>{label}</span>
-      <span className={styles.statValue}>{value}</span>
     </div>
   );
 }

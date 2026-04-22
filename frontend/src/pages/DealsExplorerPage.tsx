@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { listDeals } from '../api/deals';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { Spinner } from '../components/Spinner';
+import { Spinner } from '../components/atoms';
+import { ErrorBanner } from '../components/molecules';
+import {
+  DealsTable,
+  EMPTY_FILTERS,
+  FilterBar,
+  Pagination,
+  type Filters,
+  type PageSize,
+  type SortState,
+} from '../components/organisms';
+import { useDebounced } from '../hooks/useDebounced';
 import type {
   DealsListParams,
   DealsPage,
   LeaseType,
   SortField,
 } from '../types/deals';
-import { DealsTable } from './DealsExplorerPage/DealsTable';
-import { FilterBar } from './DealsExplorerPage/FilterBar';
-import { Pagination } from './DealsExplorerPage/Pagination';
-import { useDebounced } from './DealsExplorerPage/useDebounced';
-import {
-  EMPTY_FILTERS,
-  type Filters,
-  type PageSize,
-  type SortState,
-} from './DealsExplorerPage/types';
 import styles from './DealsExplorerPage.module.css';
 
 const DEBOUNCE_MS = 300;

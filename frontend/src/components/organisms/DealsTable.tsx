@@ -4,8 +4,8 @@ import {
   formatRent,
   formatSqft,
   formatStartDate,
-} from './format';
-import type { SortState } from './types';
+} from './dealsFormat';
+import type { SortState } from './dealsExplorer.types';
 import styles from './DealsTable.module.css';
 
 type Props = {

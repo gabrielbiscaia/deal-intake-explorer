@@ -1,4 +1,4 @@
-import { ApiError, NetworkError } from '../api/client';
+import { ApiError, NetworkError } from '../../api/client';
 import styles from './ErrorBanner.module.css';
 
 type Props = {

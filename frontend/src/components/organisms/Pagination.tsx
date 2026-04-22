@@ -1,6 +1,7 @@
 import type { ChangeEvent } from 'react';
-import { Button } from '../../components/Button';
-import { PAGE_SIZES, type PageSize } from './types';
+import { Button } from '../atoms';
+import { FormField } from '../molecules';
+import { PAGE_SIZES, type PageSize } from './dealsExplorer.types';
 import styles from './Pagination.module.css';
 
 type Props = {
@@ -41,8 +42,7 @@ export function Pagination({
         )}
       </div>
       <div className={styles.controls}>
-        <label className={styles.sizeField}>
-          <span className={styles.sizeLabel}>Per page</span>
+        <FormField label="Per page" orientation="horizontal">
           <select
             className={styles.select}
             value={pageSize}
@@ -54,7 +54,7 @@ export function Pagination({
               </option>
             ))}
           </select>
-        </label>
+        </FormField>
         <div className={styles.pager}>
           <Button
             variant="secondary"

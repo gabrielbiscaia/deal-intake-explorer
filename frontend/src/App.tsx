@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { NavLayout } from './components/NavLayout';
+import { NavLayout } from './components/organisms';
 import { ImportPage } from './pages/ImportPage';
 import { DealsExplorerPage } from './pages/DealsExplorerPage';
 import { MarketSummaryPage } from './pages/MarketSummaryPage';

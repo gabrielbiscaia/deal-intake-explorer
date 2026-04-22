@@ -1,16 +1,17 @@
 import { useRef, useState } from 'react';
 import { getMarketSummary } from '../api/analytics';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { Spinner } from '../components/Spinner';
+import { Spinner } from '../components/atoms';
+import { ErrorBanner, StatCard } from '../components/molecules';
+import {
+  CityStateForm,
+  LeaseTypeBreakdown,
+} from '../components/organisms';
 import type {
   LeaseType,
   MarketSummary,
   MarketSummaryParams,
 } from '../types/deals';
-import { CityStateForm } from './MarketSummaryPage/CityStateForm';
-import { LeaseTypeBreakdown } from './MarketSummaryPage/LeaseTypeBreakdown';
-import { StatCard } from './MarketSummaryPage/StatCard';
-import styles from './MarketSummaryPage/MarketSummaryPage.module.css';
+import styles from './MarketSummaryPage.module.css';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 

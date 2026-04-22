@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Button } from '../../components/Button';
+import { Button } from '../atoms';
+import { FormField } from '../molecules';
 import type { MarketSummaryParams } from '../../types/deals';
 import styles from './CityStateForm.module.css';
 
@@ -43,8 +44,7 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <div className={styles.grid}>
-        <label className={styles.field}>
-          <span className={styles.label}>City</span>
+        <FormField label="City">
           <input
             className={styles.input}
             type="text"
@@ -54,9 +54,8 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
             autoComplete="off"
             required
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>State</span>
+        </FormField>
+        <FormField label="State">
           <input
             className={styles.input}
             type="text"
@@ -67,9 +66,8 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
             maxLength={32}
             required
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Sqft min</span>
+        </FormField>
+        <FormField label="Sqft min">
           <input
             className={styles.input}
             type="number"
@@ -79,9 +77,8 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
             onChange={(e) => setMinSqft(e.target.value)}
             placeholder="optional"
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Sqft max</span>
+        </FormField>
+        <FormField label="Sqft max">
           <input
             className={styles.input}
             type="number"
@@ -91,7 +88,7 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
             onChange={(e) => setMaxSqft(e.target.value)}
             placeholder="optional"
           />
-        </label>
+        </FormField>
       </div>
       <div className={styles.actions}>
         <Button type="submit" variant="primary" disabled={!canSubmit}>
