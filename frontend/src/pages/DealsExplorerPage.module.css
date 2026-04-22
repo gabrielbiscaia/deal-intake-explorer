@@ -1,0 +1,65 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.header p {
+  margin-bottom: 0;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-7) 0;
+}
+
+.results {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.loadingBar {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-accent),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: loadingSlide 1.2s linear infinite;
+  pointer-events: none;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes loadingSlide {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.empty {
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: var(--space-7) var(--space-5);
+  text-align: center;
+}
+
+.empty h2 {
+  margin-bottom: var(--space-2);
+}
+
+.empty p {
+  margin: 0;
+}
