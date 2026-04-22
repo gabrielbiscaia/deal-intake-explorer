@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react';
 import { importDeals } from '../api/deals';
 import type { ImportReport } from '../types/deals';
-import { Button } from '../components/Button';
-import { Spinner } from '../components/Spinner';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { JsonInput } from './ImportPage/JsonInput';
-import { ImportResults } from './ImportPage/ImportResults';
-import styles from './ImportPage/ImportPage.module.css';
+import { Button, Spinner } from '../components/atoms';
+import { ErrorBanner } from '../components/molecules';
+import { ImportResults, JsonInput } from '../components/organisms';
+import styles from './ImportPage.module.css';
 
 type ParseState =
   | { kind: 'empty' }
@@ -40,7 +38,6 @@ export function ImportPage() {
 
   const parseState = useMemo(() => parseRaw(raw), [raw]);
 
-  // Only surface a parse error once the user has typed something.
   const parseErrorMessage =
     parseState.kind === 'invalid' ? parseState.message : null;
 

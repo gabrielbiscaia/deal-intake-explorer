@@ -1,7 +1,8 @@
 import type { ChangeEvent } from 'react';
-import { Button } from '../../components/Button';
+import { Button } from '../atoms';
+import { FormField } from '../molecules';
 import type { LeaseType } from '../../types/deals';
-import type { Filters } from './types';
+import type { Filters } from './dealsExplorer.types';
 import styles from './FilterBar.module.css';
 
 type Props = {
@@ -35,8 +36,7 @@ export function FilterBar({ value, onChange, onReset }: Props) {
   return (
     <div className={styles.bar}>
       <div className={styles.grid}>
-        <label className={styles.field}>
-          <span className={styles.label}>Search</span>
+        <FormField label="Search">
           <input
             className={styles.input}
             type="text"
@@ -44,18 +44,16 @@ export function FilterBar({ value, onChange, onReset }: Props) {
             value={value.search}
             onChange={textHandler('search')}
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>City</span>
+        </FormField>
+        <FormField label="City">
           <input
             className={styles.input}
             type="text"
             value={value.city}
             onChange={textHandler('city')}
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>State</span>
+        </FormField>
+        <FormField label="State">
           <input
             className={styles.input}
             type="text"
@@ -63,9 +61,8 @@ export function FilterBar({ value, onChange, onReset }: Props) {
             value={value.state}
             onChange={textHandler('state')}
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Lease type</span>
+        </FormField>
+        <FormField label="Lease type">
           <select
             className={styles.input}
             value={value.leaseType}
@@ -77,9 +74,8 @@ export function FilterBar({ value, onChange, onReset }: Props) {
               </option>
             ))}
           </select>
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Sqft min</span>
+        </FormField>
+        <FormField label="Sqft min">
           <input
             className={styles.input}
             type="number"
@@ -88,9 +84,8 @@ export function FilterBar({ value, onChange, onReset }: Props) {
             value={value.minSqft}
             onChange={textHandler('minSqft')}
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Sqft max</span>
+        </FormField>
+        <FormField label="Sqft max">
           <input
             className={styles.input}
             type="number"
@@ -99,9 +94,8 @@ export function FilterBar({ value, onChange, onReset }: Props) {
             value={value.maxSqft}
             onChange={textHandler('maxSqft')}
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Rent min ($/SF)</span>
+        </FormField>
+        <FormField label="Rent min ($/SF)">
           <input
             className={styles.input}
             type="number"
@@ -110,9 +104,8 @@ export function FilterBar({ value, onChange, onReset }: Props) {
             value={value.minRent}
             onChange={textHandler('minRent')}
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Rent max ($/SF)</span>
+        </FormField>
+        <FormField label="Rent max ($/SF)">
           <input
             className={styles.input}
             type="number"
@@ -121,7 +114,7 @@ export function FilterBar({ value, onChange, onReset }: Props) {
             value={value.maxRent}
             onChange={textHandler('maxRent')}
           />
-        </label>
+        </FormField>
       </div>
       <div className={styles.actions}>
         <Button variant="secondary" onClick={onReset}>

@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import type { ChangeEvent } from 'react';
-import { Button } from '../../components/Button';
+import { Button } from '../atoms';
 import styles from './JsonInput.module.css';
 
 type Props = {
