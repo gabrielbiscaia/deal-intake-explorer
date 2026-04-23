@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS properties (
   city         TEXT NOT NULL,
   state        CHAR(2) NOT NULL,
   zip          TEXT,
-  address_hash TEXT NOT NULL UNIQUE,
+  address_hash CHAR(64) NOT NULL UNIQUE,   -- sha256 hex digest, fixed-width
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS deals (
   term_months  INT NOT NULL,
   source       TEXT,
   flags        JSONB NOT NULL DEFAULT '[]'::jsonb,
-  dedupe_hash  TEXT NOT NULL UNIQUE,
+  dedupe_hash  CHAR(64) NOT NULL UNIQUE,   -- sha256 hex digest, fixed-width
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
