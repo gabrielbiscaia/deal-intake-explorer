@@ -30,9 +30,9 @@ const LEASE_LABELS: Record<LeaseType, string> = {
   UNKNOWN: 'Unknown',
 };
 
-// Iteration order here is alphabetical so ties resolve to the first
-// alphabetical key — matches the spec's tie-break rule. Derived from LEASE_TYPES
-// so adding a new lease type updates tie-break automatically after re-sorting.
+// Alphabetical iteration order so ties resolve to the first alphabetical key
+// — matches the spec's tie-break rule. Derived from LEASE_TYPES so adding a
+// new lease type flows through without a second literal list to update.
 const ALPHABETICAL_KEYS: readonly LeaseType[] = [...LEASE_TYPES].sort();
 
 function dominantLeaseType(

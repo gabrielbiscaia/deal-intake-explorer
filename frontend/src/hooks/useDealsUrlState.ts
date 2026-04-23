@@ -7,6 +7,7 @@ import {
   type PageSize,
   type SortState,
 } from '../components/organisms';
+import { useDebounced } from './useDebounced';
 import {
   LEASE_TYPES,
   type DealsListParams,
@@ -15,13 +16,16 @@ import {
   type SortOrder,
 } from '../types/deals';
 
+const FILTER_DEBOUNCE_MS = 300;
+
 /** Named return type for better hover/error messages and easier mocking. */
 export interface DealsUrlState {
   filters: Filters;
   sort: SortState;
   page: number;
   pageSize: PageSize;
-  params: DealsListParams;
+  /** Fetch-ready params with filter-portion debounced; sort/page/pageSize are immediate. Treated as read-only by consumers. */
+  params: Readonly<DealsListParams>;
   updateFilters: (next: Filters) => void;
   resetFilters: () => void;
   toggleSort: (field: SortField) => void;
@@ -44,14 +48,27 @@ const SORT_ORDERS: readonly SortOrder[] = ['asc', 'desc'];
 export function useDealsUrlState(): DealsUrlState {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const filters = useMemo(() => readFilters(searchParams), [searchParams]);
-  const sort = useMemo(() => readSort(searchParams), [searchParams]);
-  const page = useMemo(() => readPage(searchParams), [searchParams]);
-  const pageSize = useMemo(() => readPageSize(searchParams), [searchParams]);
+  // Key on the serialized URL so derived memos are identity-stable across
+  // unrelated re-renders. `useSearchParams` returns a fresh URLSearchParams
+  // ref on every render; without this key, every useMemo below would produce
+  // a new object each time, cascading through `params` → debounce timer →
+  // fetch effect and making memoized children re-render unnecessarily.
+  const searchKey = searchParams.toString();
+  /* eslint-disable react-hooks/exhaustive-deps */
+  const filters = useMemo(() => readFilters(searchParams), [searchKey]);
+  const sort = useMemo(() => readSort(searchParams), [searchKey]);
+  const page = useMemo(() => readPage(searchParams), [searchKey]);
+  const pageSize = useMemo(() => readPageSize(searchParams), [searchKey]);
+  /* eslint-enable react-hooks/exhaustive-deps */
+
+  // Debounce the FILTER portion only. Pagination, sort, and page-size flips
+  // must feel instant — debouncing the full params object (the old bug)
+  // delayed "Next page" clicks by 300ms.
+  const debouncedFilters = useDebounced(filters, FILTER_DEBOUNCE_MS);
 
   const params = useMemo<DealsListParams>(
-    () => buildParams(filters, sort, page, pageSize),
-    [filters, sort, page, pageSize],
+    () => buildParams(debouncedFilters, sort, page, pageSize),
+    [debouncedFilters, sort, page, pageSize],
   );
 
   const write = useCallback(

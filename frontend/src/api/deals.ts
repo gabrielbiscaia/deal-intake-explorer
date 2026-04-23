@@ -14,8 +14,9 @@ export function importDeals(raw: unknown[]): Promise<ImportReport> {
   });
 }
 
-// Wire shape: identical to Deal except rent_psf arrives as a Decimal-string.
-// Keep the type narrow to this module — no consumer should see the raw form.
+// Wire shape: identical to Deal except rent_psf arrives as a number or a
+// Decimal-as-string (Pydantic v2 default). Kept file-local so no consumer
+// outside this module ever sees the raw form.
 type RawDeal = Omit<Deal, 'rent_psf'> & { rent_psf: number | string | null };
 type RawDealsPage = Omit<DealsPage, 'items'> & { items: RawDeal[] };
 
@@ -42,5 +43,13 @@ export async function listDeals(params: DealsListParams): Promise<DealsPage> {
 }
 
 function coerceItem(raw: RawDeal): Deal {
+  // `is_outlier` is required server-side. If it's missing, the contract drifted
+  // — dev-warn so the signal isn't swallowed as "no badge" on the frontend.
+  if (typeof raw.is_outlier !== 'boolean' && import.meta.env.DEV) {
+    console.warn(
+      `coerceItem: expected is_outlier boolean, got ${typeof raw.is_outlier}`,
+      raw,
+    );
+  }
   return { ...raw, rent_psf: coerceDecimal(raw.rent_psf) };
 }

@@ -5,6 +5,7 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from app.config import settings
 from app.db import init_db, pool
@@ -68,6 +69,27 @@ async def psycopg_error_handler(request: Request, exc: psycopg.Error) -> JSONRes
             "detail": "database error",
             "type": exc.__class__.__name__,
             "sqlstate": sqlstate,
+        },
+    )
+
+
+@app.exception_handler(ValidationError)
+async def pydantic_validation_handler(
+    request: Request, exc: ValidationError
+) -> JSONResponse:
+    """Response-model drift (e.g. SQL dropped `is_outlier`) otherwise surfaces
+    as a bare FastAPI 500 with no useful body. Log full detail and return a
+    structured error so operators see which field failed validation."""
+    log.exception(
+        "response validation error: %s %s",
+        request.method,
+        request.url.path,
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "response validation error",
+            "errors": exc.errors(),
         },
     )
 

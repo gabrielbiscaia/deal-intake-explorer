@@ -44,7 +44,8 @@ def test_low_value_outlier_flagged(client, db):
     """Cluster around $80 + one value at $5. Guards against a future regression
     that drops `ABS(...)` from the z-score — a one-sided `(x - avg)/stddev > 2`
     would only flag high outliers."""
-    for i, rent in enumerate([Decimal("78"), Decimal("80"), Decimal("82"), Decimal("79"), Decimal("81")]):
+    high_cluster = [Decimal(r) for r in ("78", "80", "82", "79", "81")]
+    for i, rent in enumerate(high_cluster):
         seed_deal(
             db, tenant=f"HighCluster {i}", street=f"{i} HC St", city="Chicago", state="IL",
             rent=rent, start_date=f"2024-11-0{i + 1}",

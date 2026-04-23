@@ -51,9 +51,8 @@ class DealOut(_DealCore):
 
     id: int
     created_at: datetime
-    # Required, not defaulted. Every SELECT in the deals service computes this
-    # via the window-function CASE — a missing value from the DB is a regression,
-    # not a thing to paper over with a default.
+    # Required (no default): all deals queries compute this server-side. A
+    # missing value indicates a query regression, not a client omission.
     is_outlier: bool = Field(
         description=(
             "True when `rent_psf` is >2 standard deviations from the mean of its "

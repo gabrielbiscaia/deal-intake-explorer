@@ -8,12 +8,9 @@ import {
   FilterBar,
   Pagination,
 } from '../components/organisms';
-import { useDebounced } from '../hooks/useDebounced';
 import { useDealsUrlState } from '../hooks/useDealsUrlState';
 import type { Deal, DealsPage } from '../types/deals';
 import styles from './DealsExplorerPage.module.css';
-
-const DEBOUNCE_MS = 300;
 
 export function DealsExplorerPage() {
   const {
@@ -28,15 +25,12 @@ export function DealsExplorerPage() {
     changePageSize,
   } = useDealsUrlState();
 
-  // Debounce the fetch trigger, not the URL — URL updates feel instant.
-  const debouncedParams = useDebounced(params, DEBOUNCE_MS);
-
   const [data, setData] = useState<DealsPage | null>(null);
   const [error, setError] = useState<unknown | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
-  // Stable handler refs so the memoized DealsTable/DealDrawer/ErrorBanner
-  // don't re-render when unrelated state (loading, filter typing) flips.
+  // Stable handler refs — memoized children rerender only on prop-identity
+  // change, so handlers must not churn with unrelated parent state.
   const closeDrawer = useCallback(() => setSelectedDeal(null), []);
   const openDrawer = useCallback((deal: Deal) => setSelectedDeal(deal), []);
   const dismissError = useCallback(() => setError(null), []);
@@ -46,7 +40,7 @@ export function DealsExplorerPage() {
     const run = async () => {
       setLoading(true);
       try {
-        const result = await listDeals(debouncedParams);
+        const result = await listDeals(params);
         if (isStale) return;
         setData(result);
         setError(null);
@@ -61,7 +55,7 @@ export function DealsExplorerPage() {
     return () => {
       isStale = true;
     };
-  }, [debouncedParams]);
+  }, [params]);
 
   const initialLoading = loading && data === null && error === null;
   const showEmpty = !loading && data !== null && data.items.length === 0;
