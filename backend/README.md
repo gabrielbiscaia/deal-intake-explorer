@@ -21,7 +21,7 @@ curl -X POST localhost:8000/deals/import \
      --data @raw_deals.json | jq
 ```
 
-Services come up as `db` (Postgres 16 on `:5432`) and `backend` (FastAPI on `:8000`). The backend auto-loads `app/sql/schema.sql` on startup. `raw_deals.json` is mounted read-only at `/raw_deals.json` for in-container tests (outside `/app` to avoid overlapping with the `./backend:/app` bind mount on Docker Desktop virtiofs).
+Services come up as `db` (Postgres 16 on `:5432`) and `backend` (FastAPI on `:8000`). The backend auto-loads `app/sql/schema.sql` on startup. `raw_deals.json` is mounted read-only at `/raw_deals.json` for in-container tests — outside `/app` so it isn't shadowed by the `./backend:/app` source bind-mount.
 
 ### Option B — Local Postgres + venv
 
