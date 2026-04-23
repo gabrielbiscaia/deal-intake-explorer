@@ -164,16 +164,16 @@ Requires `size_sqft` to be known for the `/mo` path.
 - [ ] Basic favicon + page title.
 
 ### Phase 13 — Docker-compose (frontend) + dev ergonomics
-- [ ] Add `frontend` service to `docker-compose.yml` (vite dev server, exposes 5173, proxies to `backend:8000` via env var).
-- [ ] Root `Makefile` or `justfile` with `up`, `down`, `logs`, `seed`, `test`.
-- [ ] `seed` command: pipes `raw_deals.json` into `POST /deals/import` so a fresh clone → `make up && make seed` gives a populated app.
+- [x] Add `frontend` service to `docker-compose.yml` (vite dev server, exposes 5173, proxies to `backend:8000` via env var).
+- [x] Root `Makefile` or `justfile` with `up`, `down`, `logs`, `seed`, `test`.
+- [x] `seed` command: pipes `raw_deals.json` into `POST /deals/import` so a fresh clone → `make up && make seed` gives a populated app.
 
 ### Phase 14 — Final README
-- [ ] Setup instructions (prereqs, `docker compose up`, seed, URLs).
-- [ ] Architecture overview: folder layout, request flow, data model diagram (ASCII or mermaid).
-- [ ] Normalization rules reference (link into `TODO.md` or inline a summary).
-- [ ] Tradeoffs: sync SQLAlchemy, no Alembic, first-write-wins dedupe, `usaddress` failure modes, no auth, minimal UI styling.
-- [ ] **"What I'd do next":** Alembic migrations, background import jobs (Celery/RQ), address geocoding, anomaly detection on rent outliers, API auth, caching on analytics, frontend filter URL sync, property de-duplication across slightly different address spellings, observability.
+- [x] Setup instructions (prereqs, `docker compose up`, seed, URLs).
+- [x] Architecture overview: folder layout, request flow, data model diagram (ASCII or mermaid).
+- [x] Normalization rules reference (link into `TODO.md` or inline a summary).
+- [x] Tradeoffs: sync SQLAlchemy, no Alembic, first-write-wins dedupe, `usaddress` failure modes, no auth, minimal UI styling.
+- [x] **"What I'd do next":** Alembic migrations, background import jobs (Celery/RQ), address geocoding, anomaly detection on rent outliers, API auth, caching on analytics, frontend filter URL sync, property de-duplication across slightly different address spellings, observability.
 
 ---
 
