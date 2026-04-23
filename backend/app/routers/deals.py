@@ -1,4 +1,3 @@
-"""Deals router — GET /deals (list) and POST /deals/import (bulk ingest)."""
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends

@@ -26,7 +26,10 @@ def _test_pool():
     )
     schema_sql = SCHEMA_PATH.read_text()
     with pool.connection() as conn, conn.cursor() as cur:
-        # Fresh public schema each session; schema.sql is self-guarded and idempotent.
+        # Start each session from an empty public schema so tests are deterministic.
+        # `DROP SCHEMA public CASCADE` removes tables but the `lease_type` ENUM
+        # survives (it's in pg_type, not pg_namespace 'public' alone), so we drop
+        # it explicitly before re-running schema.sql.
         cur.execute("DROP SCHEMA public CASCADE;")
         cur.execute("CREATE SCHEMA public;")
         cur.execute("DROP TYPE IF EXISTS lease_type;")

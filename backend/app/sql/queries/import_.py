@@ -1,4 +1,3 @@
-"""SQL for the import pipeline — one statement per constant, `%s`-style placeholders only."""
 from psycopg.sql import SQL
 
 UPSERT_TENANT_SQL = SQL("""
