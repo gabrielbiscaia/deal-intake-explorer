@@ -91,3 +91,15 @@ def test_market_summary_state_is_case_insensitive(client, db):
 
     assert body["deal_count"] == 6
     assert body["lease_type_breakdown"]["NNN"] == 4
+
+
+def test_market_summary_decimals_quantized_to_2dp(client, db):
+    """Response must pin rent decimals to exactly 2 places — no trailing precision noise."""
+    _seed_miami_and_austin(db)
+
+    r = client.get("/analytics/market-summary", params={"city": "Miami", "state": "FL"})
+    body = r.json()
+
+    # Exact string match (not just numeric equality) — the whole point of quantizing.
+    assert body["avg_rent_psf"] == "33.60"
+    assert body["median_rent_psf"] == "34.00"
