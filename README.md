@@ -10,7 +10,7 @@ Prereqs: Docker, make, curl, jq.
 cp .env.example .env   # optional; defaults work
 make up                # db + backend + frontend, detached
 docker compose ps      # db should be healthy, backend/frontend running
-make seed              # POSTs raw_deals.json; expect {"imported": 14, "skipped_duplicate": 3, "invalid": [...1 row...]}
+make seed              # POSTs raw_deals.json; expect 14 imported, 3 skipped duplicates, 1 invalid (missing address)
 open http://localhost:5173
 ```
 
@@ -19,8 +19,8 @@ Other targets:
 ```bash
 make down    # stop the stack
 make logs    # tail all services
-make test    # run backend tests
-make lint    # lint backend + frontend
+make test    # backend tests (requires `make up` first)
+make lint    # ruff (backend) + eslint (frontend)
 ```
 
 ## Architecture overview
@@ -48,7 +48,7 @@ backend/        FastAPI + psycopg service (raw SQL, no ORM)
 frontend/       React 19 + Vite + CSS Modules
 docker-compose.yml
 Makefile        up | down | logs | seed | test | lint
-raw_deals.json  ~18 intentionally messy seed records
+raw_deals.json  18 intentionally messy seed records
 ASSIGNMENT.md   original take-home spec
 TODO.md         phased execution plan + normalization rules
 ```

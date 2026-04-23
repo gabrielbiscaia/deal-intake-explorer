@@ -19,3 +19,4 @@ test:
 
 lint:
 	docker compose exec -T backend ruff check .
+	docker compose exec -T frontend bun run lint
