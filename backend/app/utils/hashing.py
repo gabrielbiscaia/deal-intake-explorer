@@ -9,7 +9,10 @@ def dedupe_hash(
     state: str,
     start: date,
 ) -> str:
-    """Key for cross-batch deal dedup — first-write-wins via UNIQUE constraint on deals.dedupe_hash."""
+    """Key for cross-batch deal dedup.
+
+    First-write-wins via the UNIQUE constraint on deals.dedupe_hash.
+    """
     key = "|".join([
         tenant_name.strip().lower(),
         street.strip().lower(),

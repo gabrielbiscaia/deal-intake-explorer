@@ -30,7 +30,7 @@ def test_import_all_raw_deals(client):
 
     # Every input row is accounted for in exactly one bucket.
     assert imported + skipped + len(invalid) == len(rows)
-    # raw_deals.json intentionally contains duplicate Acme Logistics / Pulse Fitness / Atlas Consulting rows.
+    # raw_deals.json contains duplicate Acme / Pulse / Atlas rows — expect skips.
     assert skipped >= 1
 
     listed = client.get("/deals", params={"page_size": 100})
@@ -107,7 +107,7 @@ def test_import_row_with_blank_address_returns_row_error(client):
 
 
 def test_import_in_batch_dedupe(client):
-    """Two rows with identical (tenant, address, start_date) in ONE POST — first wins, second skipped."""
+    """Two identical rows in ONE POST — first wins, second is counted as skipped."""
     same_key = {
         "tenant": "Dup Co",
         "address": "99 Commerce St, Dallas, TX 75201",

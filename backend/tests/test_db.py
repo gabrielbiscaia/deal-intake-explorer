@@ -14,8 +14,10 @@ def test_init_db_is_idempotent(_test_pool):
     original_pool = db_module.pool
     db_module.pool = _test_pool
     try:
-        db_module.init_db()  # first run — schema already loaded by _test_pool fixture, this is run #2
-        db_module.init_db()  # run #3 — still must not raise
+        # Fixture already ran schema.sql once during session setup; these
+        # are calls #2 and #3 — both must be no-ops, not error.
+        db_module.init_db()
+        db_module.init_db()
     finally:
         db_module.pool = original_pool
 
