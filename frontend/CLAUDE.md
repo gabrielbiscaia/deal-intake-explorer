@@ -30,6 +30,8 @@ bun run preview        # preview production build
 
 Backend URL is configured via `VITE_API_BASE_URL` (e.g. `http://localhost:8000`). Read it in `src/api/client.ts`; don't hardcode URLs in components.
 
+Optional `VITE_API_KEY`: when set, the client sends `X-API-Key` on every request. Must match the backend's `API_KEY` env var. Unset = no header (fine for local dev where backend auth is also off). Note: this is a **public token** — it's inlined into the production bundle by Vite. Treat it as "keep casual scrapers out," not as per-user auth.
+
 ## Backend API contracts
 
 All three endpoints are currently specified in `../TODO.md` (phases 4–6) and not yet implemented. When they come online, these are the shapes:
@@ -88,7 +90,7 @@ Response:
 ```ts
 type MarketSummary = {
   deal_count: number;
-  avg_rent_psf: number | null;
+  avg_rent_psf: number | null;     // coerced at the API boundary (api/analytics.ts)
   median_rent_psf: number | null;
   lease_type_breakdown: {
     NNN: number;
@@ -102,7 +104,11 @@ type MarketSummary = {
 ## Data types
 
 ```ts
-type LeaseType = 'NNN' | 'GROSS' | 'MODIFIED' | 'UNKNOWN';
+// LEASE_TYPES is the single source of truth; LeaseType is derived from it.
+// Add a value to the tuple and every consumer (filter dropdown, URL validation,
+// breakdown iteration, exhaustiveness checks) picks it up.
+export const LEASE_TYPES = ['NNN', 'GROSS', 'MODIFIED', 'UNKNOWN'] as const;
+type LeaseType = typeof LEASE_TYPES[number];
 
 type Deal = {
   id: number;
@@ -112,12 +118,13 @@ type Deal = {
   state: string;
   zip: string;
   size_sqft: number | null;
-  rent_psf: number | null;       // decimal
+  rent_psf: number | null;       // coerced at the API boundary (api/deals.ts); backend wires Decimal as string
   lease_type: LeaseType;
   start_date: string;            // YYYY-MM-DD
   term_months: number;
   source: string;
   created_at: string;            // ISO timestamp
+  is_outlier: boolean;           // z-score > 2 within (city,state), n≥5, stddev>0
 };
 ```
 

@@ -6,10 +6,15 @@ from psycopg import Connection
 from app.db import get_db
 from app.schemas.deal import DealFilters, DealListOut
 from app.schemas.import_ import ImportReport
+from app.security import require_api_key
 from app.services.deals import list_deals
 from app.services.import_deals import import_deals
 
-router = APIRouter(prefix="/deals", tags=["deals"])
+router = APIRouter(
+    prefix="/deals",
+    tags=["deals"],
+    dependencies=[Depends(require_api_key)],
+)
 
 DbDep = Annotated[Connection, Depends(get_db)]
 FiltersDep = Annotated[DealFilters, Depends()]

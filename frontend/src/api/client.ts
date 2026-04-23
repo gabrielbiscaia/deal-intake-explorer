@@ -2,6 +2,8 @@ const baseUrl = (
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 ).replace(/\/$/, '');
 
+const apiKey = import.meta.env.VITE_API_KEY ?? '';
+
 export class ApiError extends Error {
   status: number;
   body: unknown;
@@ -46,6 +48,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: {
         Accept: 'application/json',
         ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(apiKey ? { 'X-API-Key': apiKey } : {}),
         ...init?.headers,
       },
     });
@@ -56,7 +59,17 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
 
-  const text = await response.text();
+  let text: string;
+  try {
+    text = await response.text();
+  } catch (err) {
+    // Body stream errors mid-read (connection reset, encoding failure) —
+    // surface as a NetworkError so the UI banner can say something useful.
+    throw new NetworkError(
+      `Failed to read response body from ${baseUrl}${path}.`,
+      err,
+    );
+  }
   const body: unknown = text ? safeJson(text) : null;
 
   if (!response.ok) {

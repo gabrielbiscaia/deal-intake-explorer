@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str
+    api_key: str | None = None
 
 
 settings = Settings()  # type: ignore[call-arg]

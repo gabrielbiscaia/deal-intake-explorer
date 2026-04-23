@@ -6,6 +6,7 @@ from app.sql.queries.deals import (
     COUNT_DEALS_BASE,
     SELECT_DEALS_BASE,
     SORT_COLUMNS,
+    WINDOW_CLAUSE,
 )
 
 
@@ -85,7 +86,7 @@ def list_deals(conn: Connection, filters: DealFilters) -> DealListOut:
         total = cur.fetchone()["n"]
 
         cur.execute(
-            Composed([SELECT_DEALS_BASE, where, order, limit_offset]),
+            Composed([SELECT_DEALS_BASE, where, WINDOW_CLAUSE, order, limit_offset]),
             params + page_params,
         )
         rows = cur.fetchall()

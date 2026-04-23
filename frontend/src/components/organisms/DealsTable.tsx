@@ -1,3 +1,5 @@
+import { memo, useCallback, type MouseEvent } from 'react';
+import { OutlierBadge } from '../atoms';
 import type { Deal, SortField } from '../../types/deals';
 import {
   formatCreatedAt,
@@ -12,6 +14,7 @@ type Props = {
   deals: Deal[];
   sort: SortState;
   onSortChange: (field: SortField) => void;
+  onRowClick?: (deal: Deal) => void;
 };
 
 type SortableColumn = {
@@ -26,7 +29,7 @@ const SORTABLE: Record<SortField, SortableColumn> = {
   created_at: { key: 'created_at', label: 'Created' },
 };
 
-export function DealsTable({ deals, sort, onSortChange }: Props) {
+function DealsTableImpl({ deals, sort, onSortChange, onRowClick }: Props) {
   return (
     <div className={styles.wrap}>
       <table className={styles.table}>
@@ -58,24 +61,80 @@ export function DealsTable({ deals, sort, onSortChange }: Props) {
         </thead>
         <tbody>
           {deals.map((d) => (
-            <tr key={d.id}>
-              <td>{d.tenant_name}</td>
-              <td>{d.street}</td>
-              <td>{d.city}</td>
-              <td>{d.state}</td>
-              <td className={styles.numeric}>{formatSqft(d.size_sqft)}</td>
-              <td className={styles.numeric}>{formatRent(d.rent_psf)}</td>
-              <td>{d.lease_type}</td>
-              <td>{formatStartDate(d.start_date)}</td>
-              <td>{d.source}</td>
-              <td>{formatCreatedAt(d.created_at)}</td>
-            </tr>
+            <DealRow key={d.id} deal={d} onClick={onRowClick} />
           ))}
         </tbody>
       </table>
     </div>
   );
 }
+
+export const DealsTable = memo(DealsTableImpl);
+
+type RowProps = {
+  deal: Deal;
+  onClick?: (deal: Deal) => void;
+};
+
+function DealRowImpl({ deal, onClick }: RowProps) {
+  const handleRowClick = useCallback(() => {
+    onClick?.(deal);
+  }, [onClick, deal]);
+
+  // Button's onClick runs handler + stops the event so the row's onClick
+  // doesn't fire a second time (benign no-op, but cleaner).
+  const handleButtonClick = useCallback(
+    (e: MouseEvent<HTMLButtonElement>) => {
+      if (!onClick) return;
+      e.stopPropagation();
+      onClick(deal);
+    },
+    [onClick, deal],
+  );
+
+  // A11y: `<tr>` stays a plain row (screen readers announce it as a table
+  // row, not a button). The tenant name in the first cell is the real
+  // interactive control — a button that AT reads naturally. Whole-row click
+  // is kept as a mouse affordance only.
+  const clickable = !!onClick;
+  return (
+    <tr
+      className={clickable ? styles.clickableRow : undefined}
+      onClick={clickable ? handleRowClick : undefined}
+    >
+      <td>
+        <span className={styles.tenantCell}>
+          {clickable ? (
+            <button
+              type="button"
+              className={styles.tenantTrigger}
+              onClick={handleButtonClick}
+              aria-label={`Open details for ${deal.tenant_name}`}
+            >
+              {deal.tenant_name}
+            </button>
+          ) : (
+            deal.tenant_name
+          )}
+          {deal.is_outlier && (
+            <OutlierBadge title="Rent is >2 standard deviations from the city/state average" />
+          )}
+        </span>
+      </td>
+      <td>{deal.street}</td>
+      <td>{deal.city}</td>
+      <td>{deal.state}</td>
+      <td className={styles.numeric}>{formatSqft(deal.size_sqft)}</td>
+      <td className={styles.numeric}>{formatRent(deal.rent_psf)}</td>
+      <td>{deal.lease_type}</td>
+      <td>{formatStartDate(deal.start_date)}</td>
+      <td>{deal.source}</td>
+      <td>{formatCreatedAt(deal.created_at)}</td>
+    </tr>
+  );
+}
+
+const DealRow = memo(DealRowImpl);
 
 type SortHeaderProps = {
   column: SortableColumn;

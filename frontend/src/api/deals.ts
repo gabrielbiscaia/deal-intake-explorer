@@ -1,5 +1,7 @@
 import { buildQuery, request } from './client';
+import { coerceDecimal } from './coerce';
 import type {
+  Deal,
   DealsListParams,
   DealsPage,
   ImportReport,
@@ -12,7 +14,13 @@ export function importDeals(raw: unknown[]): Promise<ImportReport> {
   });
 }
 
-export function listDeals(params: DealsListParams): Promise<DealsPage> {
+// Wire shape: identical to Deal except rent_psf arrives as a number or a
+// Decimal-as-string (Pydantic v2 default). Kept file-local so no consumer
+// outside this module ever sees the raw form.
+type RawDeal = Omit<Deal, 'rent_psf'> & { rent_psf: number | string | null };
+type RawDealsPage = Omit<DealsPage, 'items'> & { items: RawDeal[] };
+
+export async function listDeals(params: DealsListParams): Promise<DealsPage> {
   const query = buildQuery({
     city: params.city,
     state: params.state,
@@ -27,5 +35,21 @@ export function listDeals(params: DealsListParams): Promise<DealsPage> {
     page: params.page,
     page_size: params.page_size,
   });
-  return request<DealsPage>(`/deals${query}`);
+  const raw = await request<RawDealsPage>(`/deals${query}`);
+  return {
+    ...raw,
+    items: raw.items.map(coerceItem),
+  };
+}
+
+function coerceItem(raw: RawDeal): Deal {
+  // `is_outlier` is required server-side. If it's missing, the contract drifted
+  // — dev-warn so the signal isn't swallowed as "no badge" on the frontend.
+  if (typeof raw.is_outlier !== 'boolean' && import.meta.env.DEV) {
+    console.warn(
+      `coerceItem: expected is_outlier boolean, got ${typeof raw.is_outlier}`,
+      raw,
+    );
+  }
+  return { ...raw, rent_psf: coerceDecimal(raw.rent_psf) };
 }

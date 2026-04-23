@@ -1,44 +1,39 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { listDeals } from '../api/deals';
 import { Spinner } from '../components/atoms';
 import { ErrorBanner } from '../components/molecules';
 import {
+  DealDrawer,
   DealsTable,
-  EMPTY_FILTERS,
   FilterBar,
   Pagination,
-  type Filters,
-  type PageSize,
-  type SortState,
 } from '../components/organisms';
-import { useDebounced } from '../hooks/useDebounced';
-import type {
-  DealsListParams,
-  DealsPage,
-  LeaseType,
-  SortField,
-} from '../types/deals';
+import { useDealsUrlState } from '../hooks/useDealsUrlState';
+import type { Deal, DealsPage } from '../types/deals';
 import styles from './DealsExplorerPage.module.css';
 
-const DEBOUNCE_MS = 300;
-const DEFAULT_SORT: SortState = { field: 'created_at', order: 'desc' };
-
 export function DealsExplorerPage() {
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<PageSize>(25);
+  const {
+    filters,
+    sort,
+    pageSize,
+    params,
+    updateFilters,
+    resetFilters,
+    toggleSort,
+    changePage,
+    changePageSize,
+  } = useDealsUrlState();
 
   const [data, setData] = useState<DealsPage | null>(null);
   const [error, setError] = useState<unknown | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const debouncedFilters = useDebounced(filters, DEBOUNCE_MS);
-
-  const params = useMemo<DealsListParams>(
-    () => buildParams(debouncedFilters, sort, page, pageSize),
-    [debouncedFilters, sort, page, pageSize],
-  );
+  const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
+  // Stable handler refs — memoized children rerender only on prop-identity
+  // change, so handlers must not churn with unrelated parent state.
+  const closeDrawer = useCallback(() => setSelectedDeal(null), []);
+  const openDrawer = useCallback((deal: Deal) => setSelectedDeal(deal), []);
+  const dismissError = useCallback(() => setError(null), []);
 
   useEffect(() => {
     let isStale = false;
@@ -62,30 +57,6 @@ export function DealsExplorerPage() {
     };
   }, [params]);
 
-  const updateFilters = (next: Filters) => {
-    setFilters(next);
-    setPage(1);
-  };
-
-  const resetFilters = () => {
-    setFilters(EMPTY_FILTERS);
-    setPage(1);
-  };
-
-  const toggleSort = (field: SortField) => {
-    setSort((prev) =>
-      prev.field === field
-        ? { field, order: prev.order === 'asc' ? 'desc' : 'asc' }
-        : { field, order: 'desc' },
-    );
-    setPage(1);
-  };
-
-  const changePageSize = (next: PageSize) => {
-    setPageSize(next);
-    setPage(1);
-  };
-
   const initialLoading = loading && data === null && error === null;
   const showEmpty = !loading && data !== null && data.items.length === 0;
   const showTable = data !== null && data.items.length > 0;
@@ -103,9 +74,7 @@ export function DealsExplorerPage() {
         onReset={resetFilters}
       />
 
-      {error !== null && (
-        <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      )}
+      {error !== null && <ErrorBanner error={error} onDismiss={dismissError} />}
 
       {initialLoading && (
         <div className={styles.center}>
@@ -132,65 +101,21 @@ export function DealsExplorerPage() {
                 deals={data.items}
                 sort={sort}
                 onSortChange={toggleSort}
+                onRowClick={openDrawer}
               />
               <Pagination
                 page={data.page}
                 pageSize={pageSize}
                 total={data.total}
-                onPageChange={setPage}
+                onPageChange={changePage}
                 onPageSizeChange={changePageSize}
               />
             </>
           )}
         </div>
       )}
+
+      <DealDrawer deal={selectedDeal} onClose={closeDrawer} />
     </section>
   );
-}
-
-function buildParams(
-  filters: Filters,
-  sort: SortState,
-  page: number,
-  pageSize: PageSize,
-): DealsListParams {
-  const params: DealsListParams = {
-    sort: sort.field,
-    order: sort.order,
-    page,
-    page_size: pageSize,
-  };
-  const city = filters.city.trim();
-  if (city) params.city = city;
-  const state = filters.state.trim();
-  if (state) params.state = state;
-  const search = filters.search.trim();
-  if (search) params.search = search;
-  if (filters.leaseType) params.lease_type = filters.leaseType as LeaseType;
-
-  const minSqft = toInt(filters.minSqft);
-  if (minSqft !== undefined) params.min_sqft = minSqft;
-  const maxSqft = toInt(filters.maxSqft);
-  if (maxSqft !== undefined) params.max_sqft = maxSqft;
-
-  const minRent = toFloat(filters.minRent);
-  if (minRent !== undefined) params.min_rent_psf = minRent;
-  const maxRent = toFloat(filters.maxRent);
-  if (maxRent !== undefined) params.max_rent_psf = maxRent;
-
-  return params;
-}
-
-function toInt(raw: string): number | undefined {
-  const trimmed = raw.trim();
-  if (!trimmed) return undefined;
-  const n = Number.parseInt(trimmed, 10);
-  return Number.isFinite(n) ? n : undefined;
-}
-
-function toFloat(raw: string): number | undefined {
-  const trimmed = raw.trim();
-  if (!trimmed) return undefined;
-  const n = Number.parseFloat(trimmed);
-  return Number.isFinite(n) ? n : undefined;
 }

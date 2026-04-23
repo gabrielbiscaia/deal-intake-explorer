@@ -1,4 +1,5 @@
 export { CityStateForm } from './CityStateForm';
+export { DealDrawer } from './DealDrawer';
 export { DealsTable } from './DealsTable';
 export { FilterBar } from './FilterBar';
 export { ImportResults } from './ImportResults';

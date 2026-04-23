@@ -51,6 +51,16 @@ class DealOut(_DealCore):
 
     id: int
     created_at: datetime
+    # Required (no default): all deals queries compute this server-side. A
+    # missing value indicates a query regression, not a client omission.
+    is_outlier: bool = Field(
+        description=(
+            "True when `rent_psf` is >2 standard deviations from the mean of its "
+            "(city, state) partition. Requires at least 5 deals with non-null rent "
+            "in the same partition and non-zero stddev. Computed per query, after "
+            "filters are applied — so filters reshape the comparison set."
+        ),
+    )
 
 
 class DealListOut(BaseModel):

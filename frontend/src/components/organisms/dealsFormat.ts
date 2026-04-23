@@ -7,6 +7,10 @@ export function formatSqft(value: number | null): string {
 
 export function formatRent(value: number | null): string {
   if (value === null || value === undefined) return '—';
+  // Defensive: `coerceDecimal` at the API boundary should have filtered
+  // non-finite values already, but `formatRent` is also called on locally-
+  // derived arithmetic in future callers — keep the guard.
+  if (!Number.isFinite(value)) return '—';
   return `$${value.toFixed(2)}`;
 }
 

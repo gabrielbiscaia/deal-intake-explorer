@@ -50,3 +50,4 @@ CREATE INDEX IF NOT EXISTS ix_deals_size_sqft   ON deals (size_sqft);
 CREATE INDEX IF NOT EXISTS ix_deals_rent_psf    ON deals (rent_psf);
 CREATE INDEX IF NOT EXISTS ix_deals_lease_type  ON deals (lease_type);
 CREATE INDEX IF NOT EXISTS ix_deals_created_at  ON deals (created_at);
+

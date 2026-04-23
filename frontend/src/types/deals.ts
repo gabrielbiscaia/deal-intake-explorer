@@ -1,4 +1,9 @@
-export type LeaseType = 'NNN' | 'GROSS' | 'MODIFIED' | 'UNKNOWN';
+// Single source of truth for lease types. The `as const` tuple doubles as a
+// runtime enumerator and a type generator — add a value here and every consumer
+// (dropdowns, filters, breakdown iteration, URL validation) sees it.
+export const LEASE_TYPES = ['NNN', 'GROSS', 'MODIFIED', 'UNKNOWN'] as const;
+
+export type LeaseType = typeof LEASE_TYPES[number];
 
 export type Deal = {
   id: number;
@@ -8,13 +13,18 @@ export type Deal = {
   state: string;
   zip: string;
   size_sqft: number | null;
+  // App-facing numeric. The backend wires Decimal as a JSON string ("34.00"),
+  // which `api/deals.ts` coerces at the boundary — consumers here get safe
+  // arithmetic and don't have to remember to parse.
   rent_psf: number | null;
   lease_type: LeaseType;
   start_date: string;
   term_months: number;
   source: string;
   created_at: string;
+  is_outlier: boolean;
 };
+
 
 export type RowError = {
   index: number;
@@ -62,6 +72,7 @@ export type MarketSummaryParams = {
 
 export type MarketSummary = {
   deal_count: number;
+  // Coerced from Decimal-string by `api/analytics.ts`.
   avg_rent_psf: number | null;
   median_rent_psf: number | null;
   lease_type_breakdown: {
