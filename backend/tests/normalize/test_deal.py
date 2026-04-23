@@ -9,10 +9,7 @@ import pytest
 
 from app.enums import LeaseType
 from app.normalize.deal import normalize_deal
-from app.normalize.errors import (
-    ADDRESS_MISSING,
-    RENT_UNPARSEABLE,
-)
+from app.normalize.errors import ErrorCode
 from app.schemas.common import RowError
 from app.schemas.deal import NormalizedDeal, RawDealIn
 
@@ -81,7 +78,7 @@ def test_normalize_deal_greenline_tech_unparseable_rent_is_flag_not_error():
     result = normalize_deal(raw, index=8)
     assert isinstance(result, NormalizedDeal)
     assert result.rent_psf is None
-    assert result.flags == [RENT_UNPARSEABLE]
+    assert result.flags == [ErrorCode.RENT_UNPARSEABLE.value]
     assert result.lease_type == LeaseType.MODIFIED
 
 
@@ -100,7 +97,7 @@ def test_normalize_deal_missing_address_becomes_row_error():
     assert isinstance(result, RowError)
     assert result.index == 14
     assert result.tenant == "Unknown Tenant"
-    assert result.errors == [ADDRESS_MISSING]
+    assert result.errors == [ErrorCode.ADDRESS_MISSING]
 
 
 def test_normalize_deal_accumulates_multiple_errors():
@@ -120,10 +117,10 @@ def test_normalize_deal_accumulates_multiple_errors():
     assert result.tenant is None
     # Insertion order: size -> address -> rent -> start_date -> term_months -> tenant.
     assert result.errors == [
-        "size_unparseable",
-        "address_missing",
-        "rent_unparseable",
-        "start_date_invalid",
-        "term_months_invalid",
-        "tenant_missing",
+        ErrorCode.SIZE_UNPARSEABLE,
+        ErrorCode.ADDRESS_MISSING,
+        ErrorCode.RENT_UNPARSEABLE,
+        ErrorCode.START_DATE_INVALID,
+        ErrorCode.TERM_MONTHS_INVALID,
+        ErrorCode.TENANT_MISSING,
     ]

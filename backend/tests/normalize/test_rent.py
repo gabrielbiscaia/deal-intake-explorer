@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.normalize.errors import RENT_UNPARSEABLE
+from app.normalize.errors import ErrorCode
 from app.normalize.rent import normalize_rent
 
 
@@ -56,4 +56,4 @@ def test_normalize_rent_monthly_with_spaces():
 def test_normalize_rent_unparseable(raw, size):
     value, err = normalize_rent(raw, size)
     assert value is None
-    assert err == RENT_UNPARSEABLE
+    assert err == ErrorCode.RENT_UNPARSEABLE

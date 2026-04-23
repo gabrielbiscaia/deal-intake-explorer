@@ -1,11 +1,13 @@
 """Normalize the free-form `lease_type` field into the LeaseType enum.
 
-Never errors: anything unrecognized collapses to LeaseType.UNKNOWN.
+Never errors — anything unrecognized collapses to LeaseType.UNKNOWN.
+This is a load-bearing contract: the composer discards the error slot.
 """
 
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 from app.enums import LeaseType
 
@@ -15,7 +17,6 @@ _WHITESPACE_RE = re.compile(r"\s+")
 def _canonical(raw: object) -> str:
     if not isinstance(raw, str):
         return ""
-    # Lowercase, collapse whitespace, drop separators commonly seen in the wild.
     cleaned = raw.strip().lower().replace("-", " ").replace("_", " ")
     cleaned = _WHITESPACE_RE.sub(" ", cleaned)
     return cleaned
@@ -32,7 +33,9 @@ _MODIFIED_TOKENS = {
 }
 
 
-def normalize_lease_type(raw: object) -> tuple[LeaseType, None]:
+def normalize_lease_type(raw: object) -> tuple[LeaseType, Literal[None]]:
+    """Always returns (LeaseType, None) — second slot is reserved for parity with
+    the other normalizers and will never be populated."""
     token = _canonical(raw)
     if not token:
         return LeaseType.UNKNOWN, None

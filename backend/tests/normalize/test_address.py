@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.normalize.address import normalize_address
-from app.normalize.errors import ADDRESS_MISSING, ADDRESS_UNPARSEABLE
+from app.normalize.errors import ErrorCode
 
 pytest.importorskip("usaddress")
 
@@ -44,20 +44,20 @@ def test_normalize_address_happy(raw, expected):
 def test_normalize_address_empty():
     value, err = normalize_address("")
     assert value is None
-    assert err == ADDRESS_MISSING
+    assert err == ErrorCode.ADDRESS_MISSING
 
 
 def test_normalize_address_none():
     value, err = normalize_address(None)
     assert value is None
-    assert err == ADDRESS_MISSING
+    assert err == ErrorCode.ADDRESS_MISSING
 
 
 @pytest.mark.parametrize("raw", ["gibberish", "???"])
 def test_normalize_address_unparseable(raw):
     value, err = normalize_address(raw)
     assert value is None
-    assert err == ADDRESS_UNPARSEABLE
+    assert err == ErrorCode.ADDRESS_UNPARSEABLE
 
 
 def test_normalize_address_repeated_label_is_unparseable():
@@ -65,13 +65,12 @@ def test_normalize_address_repeated_label_is_unparseable():
 
     We trap it and return ADDRESS_UNPARSEABLE — no stack trace leaks to the client.
     """
-    # Two complete address triples — usaddress sees two PlaceNames and two StateNames.
     value, err = normalize_address("100 Main St Miami FL 33101 Austin TX 78701")
     assert value is None
-    assert err == ADDRESS_UNPARSEABLE
+    assert err == ErrorCode.ADDRESS_UNPARSEABLE
 
 
 def test_normalize_address_non_string_is_unparseable():
     value, err = normalize_address(12345)
     assert value is None
-    assert err == ADDRESS_UNPARSEABLE
+    assert err == ErrorCode.ADDRESS_UNPARSEABLE

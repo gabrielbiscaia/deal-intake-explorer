@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.normalize.errors import SIZE_UNPARSEABLE
+from app.normalize.errors import ErrorCode
 from app.normalize.size import normalize_size
 
 
@@ -32,4 +32,4 @@ def test_normalize_size_happy(raw, expected):
 def test_normalize_size_unparseable(raw):
     value, err = normalize_size(raw)
     assert value is None
-    assert err == SIZE_UNPARSEABLE
+    assert err == ErrorCode.SIZE_UNPARSEABLE
