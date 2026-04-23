@@ -21,8 +21,11 @@ function formatCount(n: number): string {
   return countFormatter.format(n);
 }
 
-function formatRent(n: number | null): string {
-  return n == null ? '—' : `$${n.toFixed(2)}`;
+function formatRent(value: number | string | null): string {
+  if (value == null) return '—';
+  const n = typeof value === 'string' ? parseFloat(value) : value;
+  if (!Number.isFinite(n)) return '—';
+  return `$${n.toFixed(2)}`;
 }
 
 const LEASE_LABELS: Record<LeaseType, string> = {

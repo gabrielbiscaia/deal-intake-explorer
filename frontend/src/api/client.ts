@@ -2,6 +2,8 @@ const baseUrl = (
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 ).replace(/\/$/, '');
 
+const apiKey = import.meta.env.VITE_API_KEY ?? '';
+
 export class ApiError extends Error {
   status: number;
   body: unknown;
@@ -46,6 +48,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: {
         Accept: 'application/json',
         ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(apiKey ? { 'X-API-Key': apiKey } : {}),
         ...init?.headers,
       },
     });

@@ -5,9 +5,13 @@ export function formatSqft(value: number | null): string {
   return sqftFormatter.format(value);
 }
 
-export function formatRent(value: number | null): string {
+export function formatRent(value: number | string | null): string {
   if (value === null || value === undefined) return '—';
-  return `$${value.toFixed(2)}`;
+  // Backend serializes Decimal → JSON string (e.g. "34.00") to preserve money
+  // precision. Coerce here so every caller can pass the raw API value.
+  const n = typeof value === 'string' ? parseFloat(value) : value;
+  if (!Number.isFinite(n)) return '—';
+  return `$${n.toFixed(2)}`;
 }
 
 export function formatStartDate(iso: string): string {

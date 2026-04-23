@@ -5,9 +5,14 @@ from psycopg import Connection
 
 from app.db import get_db
 from app.schemas.analytics import MarketSummary
+from app.security import require_api_key
 from app.services.analytics import market_summary
 
-router = APIRouter(prefix="/analytics", tags=["analytics"])
+router = APIRouter(
+    prefix="/analytics",
+    tags=["analytics"],
+    dependencies=[Depends(require_api_key)],
+)
 
 DbDep = Annotated[Connection, Depends(get_db)]
 

@@ -30,6 +30,12 @@ export function ErrorBanner({ error, onDismiss }: Props) {
 
 function describeError(error: unknown): { title: string; detail?: string } {
   if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return {
+        title: 'Unauthorized (401)',
+        detail: 'API key missing or invalid — set VITE_API_KEY in frontend env.',
+      };
+    }
     return { title: `Request failed (${error.status})`, detail: error.message };
   }
   if (error instanceof NetworkError) {

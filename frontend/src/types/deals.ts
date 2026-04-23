@@ -8,12 +8,15 @@ export type Deal = {
   state: string;
   zip: string;
   size_sqft: number | null;
-  rent_psf: number | null;
+  // Backend returns Pydantic Decimal serialized as string (e.g. "34.00").
+  // Consumers coerce via formatRent; keep the string union explicit.
+  rent_psf: number | string | null;
   lease_type: LeaseType;
   start_date: string;
   term_months: number;
   source: string;
   created_at: string;
+  is_outlier: boolean;
 };
 
 export type RowError = {
@@ -62,8 +65,8 @@ export type MarketSummaryParams = {
 
 export type MarketSummary = {
   deal_count: number;
-  avg_rent_psf: number | null;
-  median_rent_psf: number | null;
+  avg_rent_psf: number | string | null;
+  median_rent_psf: number | string | null;
   lease_type_breakdown: {
     NNN: number;
     GROSS: number;

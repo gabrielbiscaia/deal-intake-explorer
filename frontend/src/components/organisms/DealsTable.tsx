@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import type { Deal, SortField } from '../../types/deals';
 import {
   formatCreatedAt,
@@ -12,6 +13,7 @@ type Props = {
   deals: Deal[];
   sort: SortState;
   onSortChange: (field: SortField) => void;
+  onRowClick?: (deal: Deal) => void;
 };
 
 type SortableColumn = {
@@ -26,7 +28,15 @@ const SORTABLE: Record<SortField, SortableColumn> = {
   created_at: { key: 'created_at', label: 'Created' },
 };
 
-export function DealsTable({ deals, sort, onSortChange }: Props) {
+export function DealsTable({ deals, sort, onSortChange, onRowClick }: Props) {
+  const handleRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, deal: Deal) => {
+    if (!onRowClick) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onRowClick(deal);
+    }
+  };
+
   return (
     <div className={styles.wrap}>
       <table className={styles.table}>
@@ -58,8 +68,28 @@ export function DealsTable({ deals, sort, onSortChange }: Props) {
         </thead>
         <tbody>
           {deals.map((d) => (
-            <tr key={d.id}>
-              <td>{d.tenant_name}</td>
+            <tr
+              key={d.id}
+              className={onRowClick ? styles.clickableRow : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
+              role={onRowClick ? 'button' : undefined}
+              aria-label={onRowClick ? `Open details for ${d.tenant_name}` : undefined}
+              onClick={onRowClick ? () => onRowClick(d) : undefined}
+              onKeyDown={onRowClick ? (e) => handleRowKeyDown(e, d) : undefined}
+            >
+              <td>
+                <span className={styles.tenantCell}>
+                  {d.tenant_name}
+                  {d.is_outlier && (
+                    <span
+                      className={styles.outlierBadge}
+                      title="Rent is >2 standard deviations from the city/state average"
+                    >
+                      Outlier
+                    </span>
+                  )}
+                </span>
+              </td>
               <td>{d.street}</td>
               <td>{d.city}</td>
               <td>{d.state}</td>

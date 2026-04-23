@@ -51,6 +51,9 @@ class DealOut(_DealCore):
 
     id: int
     created_at: datetime
+    # Computed per-query (z-score within city/state partition), not a stored column.
+    # Defaults to False so test fixtures and older clients don't break.
+    is_outlier: bool = False
 
 
 class DealListOut(BaseModel):
