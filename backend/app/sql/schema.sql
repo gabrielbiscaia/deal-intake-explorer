@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS properties (
   city         TEXT NOT NULL,
   state        CHAR(2) NOT NULL,
   zip          TEXT,
-  address_hash CHAR(64) NOT NULL UNIQUE,   -- sha256 hex digest, fixed-width
+  address_hash CHAR(64) NOT NULL UNIQUE,   -- sha256 hex, computed by app/utils/hashing.py::address_hash
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS deals (
   term_months  INT NOT NULL,
   source       TEXT,
   flags        JSONB NOT NULL DEFAULT '[]'::jsonb,
-  dedupe_hash  CHAR(64) NOT NULL UNIQUE,   -- sha256 hex digest, fixed-width
+  dedupe_hash  CHAR(64) NOT NULL UNIQUE,   -- sha256 hex, computed by app/utils/hashing.py::dedupe_hash
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );

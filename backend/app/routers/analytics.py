@@ -1,4 +1,3 @@
-"""Analytics router — GET /analytics/market-summary."""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
