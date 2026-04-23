@@ -1,5 +1,14 @@
+"""Hashing helpers for deduplication.
+
+Two distinct `NewType`s make accidental swaps (dedupe_hash vs address_hash)
+catchable by the type checker instead of silently corrupting dedup.
+"""
 import hashlib
 from datetime import date
+from typing import NewType
+
+DedupeHash = NewType("DedupeHash", str)
+AddressHash = NewType("AddressHash", str)
 
 
 def dedupe_hash(
@@ -8,11 +17,7 @@ def dedupe_hash(
     city: str,
     state: str,
     start: date,
-) -> str:
-    """Key for cross-batch deal dedup.
-
-    First-write-wins via the UNIQUE constraint on deals.dedupe_hash.
-    """
+) -> DedupeHash:
     key = "|".join([
         tenant_name.strip().lower(),
         street.strip().lower(),
@@ -20,7 +25,7 @@ def dedupe_hash(
         state.strip().lower(),
         start.isoformat(),
     ])
-    return hashlib.sha256(key.encode()).hexdigest()
+    return DedupeHash(hashlib.sha256(key.encode()).hexdigest())
 
 
 def address_hash(
@@ -28,12 +33,12 @@ def address_hash(
     city: str,
     state: str,
     zip_: str | None,
-) -> str:
-    """Key for property identity — lets us UPSERT a single row per physical address."""
+) -> AddressHash:
+    # Case/whitespace-insensitive so the same physical address collapses to one row.
     key = "|".join([
         street.strip().lower(),
         city.strip().lower(),
         state.strip().lower(),
         (zip_ or "").strip(),
     ])
-    return hashlib.sha256(key.encode()).hexdigest()
+    return AddressHash(hashlib.sha256(key.encode()).hexdigest())
