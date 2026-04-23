@@ -1,6 +1,6 @@
 # CLAUDE.md — Frontend
 
-Context for Claude Code sessions rooted in `frontend/`. For deeper background see `../README.md` and `../TODO.md` (authoritative for tech choices, normalization rules, and phase breakdown).
+Context for Claude Code sessions rooted in `frontend/`. For deeper background see `../ASSIGNMENT.md` and `../TODO.md` (authoritative for tech choices, normalization rules, and phase breakdown).
 
 ## Project overview
 
