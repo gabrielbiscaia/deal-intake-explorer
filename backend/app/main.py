@@ -14,11 +14,15 @@ log = logging.getLogger("deal_intake")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    # Pool cleanup guarded by try/finally — if pool.wait() or init_db() raises
+    # on startup, we still close the pool instead of leaking connections.
     pool.open()
-    pool.wait()
-    init_db()
-    yield
-    pool.close()
+    try:
+        pool.wait()
+        init_db()
+        yield
+    finally:
+        pool.close()
 
 
 app = FastAPI(title="Deal Intake", lifespan=lifespan)
