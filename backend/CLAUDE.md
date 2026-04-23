@@ -1,13 +1,13 @@
 # Backend — Deal Intake & Explorer
 
 Python service that ingests messy CRE deal JSON, normalizes it, and exposes a small API.
-Spec: `../README.md`. Execution plan: `../TODO.md` (authoritative — update it when decisions change).
+Spec: `../ASSIGNMENT.md`. Execution plan: `../TODO.md` (authoritative — update it when decisions change).
 
 ## Engineering principles
 
 **Persona.** Think like a senior software engineer who applies industry best practices — SOLID, KISS, DRY, YAGNI, Clean Code, and Design Patterns — where they pay for themselves, not as ritual.
 
-**Search before you create.** Before adding any module, class, function, schema, constant, dependency, or fixture, grep the codebase and skim `../TODO.md` / `../README.md`. If it already exists, has a near-equivalent, or is already planned, reuse or extend it. Do not fork. Duplication is a failure, not a shortcut.
+**Search before you create.** Before adding any module, class, function, schema, constant, dependency, or fixture, grep the codebase and skim `../TODO.md` / `../ASSIGNMENT.md`. If it already exists, has a near-equivalent, or is already planned, reuse or extend it. Do not fork. Duplication is a failure, not a shortcut.
 
 **Bias toward** readability, reusability, and clear organization. Every file should read like one author wrote it with taste. Names carry meaning; comments are rare and only explain *why* when non-obvious.
 
@@ -64,7 +64,7 @@ Key invariants:
 
 ## API endpoints
 
-Spec'd in `../README.md`. Stable shapes:
+Spec'd in `../ASSIGNMENT.md`. Stable shapes:
 
 - `POST /deals/import` → `ImportReport { imported, skipped_duplicate, invalid: [RowError] }`
 - `GET /deals` → paginated `{ items, total, page, page_size }` with filters city/state/sqft/rent/lease_type/search + sort (`rent_psf|size_sqft|created_at`, `asc|desc`)
