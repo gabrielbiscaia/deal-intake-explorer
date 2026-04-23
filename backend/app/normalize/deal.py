@@ -2,10 +2,11 @@
 
 Behavior:
     - Accumulates errors, never fails fast.
-    - Order: size -> lease_type -> address -> rent (needs size) -> start_date -> term_months -> tenant.
+    - Order: size -> lease_type -> address -> rent (needs size) ->
+      start_date -> term_months -> tenant.
     - Blocking errors (size, address, start_date, term_months, tenant_missing)
-      cause a RowError return; rent_unparseable is non-blocking and becomes a flag
-      on an otherwise valid NormalizedDeal.
+      cause a RowError return; rent_unparseable is non-blocking and becomes a
+      flag on an otherwise valid NormalizedDeal.
 """
 
 from __future__ import annotations
