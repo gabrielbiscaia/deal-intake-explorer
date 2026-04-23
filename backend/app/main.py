@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.config import settings
 from app.db import init_db, pool
 from app.routers import analytics, deals, health
 
@@ -22,6 +23,17 @@ async def lifespan(_: FastAPI):
         pool.wait()
         log.info("loading schema")
         init_db()
+        # Make auth posture visible in logs — "no API_KEY configured" and
+        # "API_KEY accidentally empty" look identical at runtime otherwise.
+        if settings.api_key is None:
+            log.info("api-key auth: DISABLED (API_KEY env unset)")
+        elif settings.api_key == "":
+            log.warning(
+                "api-key auth: DISABLED (API_KEY env is empty string — "
+                "check for a broken ${API_KEY:-} expansion in your .env)"
+            )
+        else:
+            log.info("api-key auth: ENABLED (X-API-Key required on /deals and /analytics)")
         log.info("startup complete")
         yield
     finally:

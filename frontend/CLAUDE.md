@@ -90,8 +90,8 @@ Response:
 ```ts
 type MarketSummary = {
   deal_count: number;
-  avg_rent_psf: number | string | null;     // Decimal → JSON string
-  median_rent_psf: number | string | null;
+  avg_rent_psf: number | null;     // coerced at the API boundary (api/analytics.ts)
+  median_rent_psf: number | null;
   lease_type_breakdown: {
     NNN: number;
     GROSS: number;
@@ -104,7 +104,11 @@ type MarketSummary = {
 ## Data types
 
 ```ts
-type LeaseType = 'NNN' | 'GROSS' | 'MODIFIED' | 'UNKNOWN';
+// LEASE_TYPES is the single source of truth; LeaseType is derived from it.
+// Add a value to the tuple and every consumer (filter dropdown, URL validation,
+// breakdown iteration, exhaustiveness checks) picks it up.
+export const LEASE_TYPES = ['NNN', 'GROSS', 'MODIFIED', 'UNKNOWN'] as const;
+type LeaseType = typeof LEASE_TYPES[number];
 
 type Deal = {
   id: number;
@@ -114,7 +118,7 @@ type Deal = {
   state: string;
   zip: string;
   size_sqft: number | null;
-  rent_psf: number | string | null;  // Pydantic Decimal → JSON string ("34.00"); coerce via formatRent
+  rent_psf: number | null;       // coerced at the API boundary (api/deals.ts); backend wires Decimal as string
   lease_type: LeaseType;
   start_date: string;            // YYYY-MM-DD
   term_months: number;

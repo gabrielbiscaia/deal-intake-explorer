@@ -13,9 +13,10 @@ export type Deal = {
   state: string;
   zip: string;
   size_sqft: number | null;
-  // Backend returns Pydantic Decimal serialized as string (e.g. "34.00").
-  // Consumers coerce via formatRent; keep the string union explicit.
-  rent_psf: number | string | null;
+  // App-facing numeric. The backend wires Decimal as a JSON string ("34.00"),
+  // which `api/deals.ts` coerces at the boundary — consumers here get safe
+  // arithmetic and don't have to remember to parse.
+  rent_psf: number | null;
   lease_type: LeaseType;
   start_date: string;
   term_months: number;
@@ -23,6 +24,17 @@ export type Deal = {
   created_at: string;
   is_outlier: boolean;
 };
+
+/**
+ * Coerce a Pydantic-Decimal wire value ("34.00" | 34 | null | undefined) to a
+ * finite number or null. Exported so the API boundary layer can normalize
+ * responses once, keeping `number | null` as the app-facing type.
+ */
+export function coerceDecimal(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  const n = typeof raw === 'string' ? parseFloat(raw) : Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
 
 export type RowError = {
   index: number;
@@ -70,8 +82,9 @@ export type MarketSummaryParams = {
 
 export type MarketSummary = {
   deal_count: number;
-  avg_rent_psf: number | string | null;
-  median_rent_psf: number | string | null;
+  // Coerced from Decimal-string by `api/analytics.ts`.
+  avg_rent_psf: number | null;
+  median_rent_psf: number | null;
   lease_type_breakdown: {
     NNN: number;
     GROSS: number;

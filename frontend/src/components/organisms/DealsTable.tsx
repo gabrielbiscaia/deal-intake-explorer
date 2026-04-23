@@ -69,8 +69,6 @@ function DealsTableImpl({ deals, sort, onSortChange, onRowClick }: Props) {
   );
 }
 
-// Memoized: re-renders only when props change by reference. Stable handlers
-// from the parent (useCallback) make keystrokes elsewhere not churn the table.
 export const DealsTable = memo(DealsTableImpl);
 
 type RowProps = {
@@ -125,9 +123,6 @@ function DealRowImpl({ deal, onClick }: RowProps) {
   );
 }
 
-// Row-level memo: a row only re-renders when its own `deal` identity changes or
-// the `onClick` reference changes. Cheap per-row handlers stay stable across
-// unrelated parent re-renders.
 const DealRow = memo(DealRowImpl);
 
 type SortHeaderProps = {

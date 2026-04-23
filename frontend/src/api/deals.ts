@@ -1,8 +1,10 @@
 import { buildQuery, request } from './client';
-import type {
-  DealsListParams,
-  DealsPage,
-  ImportReport,
+import {
+  coerceDecimal,
+  type Deal,
+  type DealsListParams,
+  type DealsPage,
+  type ImportReport,
 } from '../types/deals';
 
 export function importDeals(raw: unknown[]): Promise<ImportReport> {
@@ -12,7 +14,12 @@ export function importDeals(raw: unknown[]): Promise<ImportReport> {
   });
 }
 
-export function listDeals(params: DealsListParams): Promise<DealsPage> {
+// Wire shape: identical to Deal except rent_psf arrives as a Decimal-string.
+// Keep the type narrow to this module — no consumer should see the raw form.
+type RawDeal = Omit<Deal, 'rent_psf'> & { rent_psf: number | string | null };
+type RawDealsPage = Omit<DealsPage, 'items'> & { items: RawDeal[] };
+
+export async function listDeals(params: DealsListParams): Promise<DealsPage> {
   const query = buildQuery({
     city: params.city,
     state: params.state,
@@ -27,5 +34,13 @@ export function listDeals(params: DealsListParams): Promise<DealsPage> {
     page: params.page,
     page_size: params.page_size,
   });
-  return request<DealsPage>(`/deals${query}`);
+  const raw = await request<RawDealsPage>(`/deals${query}`);
+  return {
+    ...raw,
+    items: raw.items.map(coerceItem),
+  };
+}
+
+function coerceItem(raw: RawDeal): Deal {
+  return { ...raw, rent_psf: coerceDecimal(raw.rent_psf) };
 }

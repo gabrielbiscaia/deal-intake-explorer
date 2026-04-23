@@ -4,9 +4,10 @@ The key is unset by default (fixture `client` doesn't touch `settings.api_key`),
 so existing tests stay green. These tests opt-in via `monkeypatch` on
 `settings.api_key` to simulate a production config where auth is enabled.
 
-NOTE: `api_key_enabled` mutates the module-level `settings` singleton. Safe under
-serial pytest (monkeypatch teardown restores it), but would need a refactor to
-`app.dependency_overrides` before enabling pytest-xdist.
+NOTE: `api_key_enabled` mutates the module-level `settings` singleton. Safe
+under serial pytest (monkeypatch teardown restores) and under pytest-xdist
+(each worker is a separate process with its own `settings` module). Unsafe
+only if tests in a single process run concurrently on threads.
 """
 import asyncio
 from unittest.mock import Mock
@@ -49,6 +50,14 @@ def test_healthz_public_with_api_key_set(client, api_key_enabled):
 
 def test_analytics_requires_api_key(client, api_key_enabled):
     r = client.get("/analytics/market-summary?city=Miami&state=FL")
+    assert r.status_code == 401
+
+
+def test_analytics_wrong_key_returns_401(client, api_key_enabled):
+    r = client.get(
+        "/analytics/market-summary?city=Miami&state=FL",
+        headers={"X-API-Key": "not-the-key"},
+    )
     assert r.status_code == 401
 
 

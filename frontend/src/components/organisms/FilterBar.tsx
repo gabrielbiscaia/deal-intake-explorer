@@ -122,7 +122,4 @@ function FilterBarImpl({ value, onChange, onReset }: Props) {
   );
 }
 
-// Memoized: re-renders only when `value`, `onChange`, or `onReset` change by
-// reference. Stable callbacks from the parent (via useCallback) make keystrokes
-// in unrelated state not re-render the whole filter bar.
 export const FilterBar = memo(FilterBarImpl);

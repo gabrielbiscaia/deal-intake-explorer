@@ -51,7 +51,6 @@ function DealDrawerImpl({ deal, onClose }: Props) {
     <div
       className={styles.backdrop}
       onClick={onClose}
-      aria-hidden="true"
     >
       <aside
         className={styles.panel}
@@ -93,9 +92,6 @@ function DealDrawerImpl({ deal, onClose }: Props) {
   );
 }
 
-// Memoized: re-renders only when `deal` or `onClose` change. Keeps the drawer
-// static while the parent re-renders from unrelated state (loading, debounced
-// fetch, filter typing).
 export const DealDrawer = memo(DealDrawerImpl);
 
 type FieldProps = { label: string; children: ReactNode };

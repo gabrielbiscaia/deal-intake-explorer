@@ -40,6 +40,28 @@ def test_outlier_flagged_among_tight_cluster(client, db):
         assert _find(items, f"Cluster {i}")["is_outlier"] is False
 
 
+def test_low_value_outlier_flagged(client, db):
+    """Cluster around $80 + one value at $5. Guards against a future regression
+    that drops `ABS(...)` from the z-score — a one-sided `(x - avg)/stddev > 2`
+    would only flag high outliers."""
+    for i, rent in enumerate([Decimal("78"), Decimal("80"), Decimal("82"), Decimal("79"), Decimal("81")]):
+        seed_deal(
+            db, tenant=f"HighCluster {i}", street=f"{i} HC St", city="Chicago", state="IL",
+            rent=rent, start_date=f"2024-11-0{i + 1}",
+        )
+    seed_deal(
+        db, tenant="Bargain Co", street="1 Bargain St", city="Chicago", state="IL",
+        rent=Decimal("5"), start_date="2024-11-09",
+    )
+
+    r = client.get("/deals", params={"city": "Chicago", "state": "IL", "page_size": 100})
+    items = r.json()["items"]
+    assert len(items) == 6
+    assert _find(items, "Bargain Co")["is_outlier"] is True
+    for i in range(5):
+        assert _find(items, f"HighCluster {i}")["is_outlier"] is False
+
+
 def test_small_partition_never_flags(client, db):
     """n<5 in the partition → is_outlier stays False even if one row is very different."""
     seed_deal(db, tenant="A", street="1 A St", city="Austin", state="TX", rent=Decimal("20"))
@@ -66,10 +88,10 @@ def test_identical_rents_never_flag(client, db):
 
 
 def test_all_null_partition_never_flags(client, db):
-    """Every deal in the partition has rent_psf=NULL. COUNT(rent_psf) is 0 so
-    `count < 5` triggers; the `rent_psf IS NULL` guard is also redundantly true.
-    Both guards agreeing is by design — a regression removing either one would
-    still leave the other."""
+    """Every deal in the partition has rent_psf=NULL. The `d.rent_psf IS NULL`
+    arm in the CASE short-circuits first and returns FALSE for every row — the
+    count guard (which also passes) is never reached. The redundancy is by
+    design: a regression removing either guard would still leave the other."""
     for i in range(6):
         seed_deal(
             db, tenant=f"NR {i}", street=f"{i} NR St", city="Phoenix", state="AZ",
@@ -191,6 +213,45 @@ def test_partition_size_threshold_at_n5_and_n6(client, db):
 
     r = client.get("/deals", params={"city": "Reno", "state": "NV"})
     assert _find(r.json()["items"], "Far6")["is_outlier"] is True
+
+
+def test_window_composes_with_sort_and_filters(client, db):
+    """Exercises the full SQL fragment order:
+    SELECT ... FROM ... WHERE ... WINDOW w AS ... ORDER BY ... LIMIT ...
+    A regression swapping any two fragments (e.g., WINDOW after ORDER BY) would
+    either be a syntax error or produce wrong results. Default-sort tests can't
+    catch placement because they use the natural order of inserts."""
+    for i, rent in enumerate(CLUSTER_RENTS):
+        seed_deal(
+            db, tenant=f"W{i}", street=f"{i} W St", city="Portland", state="OR",
+            size=1000 + i * 100, rent=rent, start_date=f"2024-10-0{i + 1}",
+        )
+    seed_deal(
+        db, tenant="WOut", street="9 W St", city="Portland", state="OR",
+        size=5000, rent=Decimal("80"), start_date="2024-10-09",
+    )
+
+    # Filter + non-default sort + pagination — every clause exercised.
+    r = client.get(
+        "/deals",
+        params={
+            "city": "Portland",
+            "state": "OR",
+            "min_sqft": 1000,
+            "sort": "rent_psf",
+            "order": "asc",
+            "page": 1,
+            "page_size": 10,
+        },
+    )
+    assert r.status_code == 200
+    items = r.json()["items"]
+    assert len(items) == 6
+    # Rents should be sorted ascending.
+    rents = [float(i["rent_psf"]) for i in items]
+    assert rents == sorted(rents)
+    # The outlier should still be flagged despite the non-default sort.
+    assert _find(items, "WOut")["is_outlier"] is True
 
 
 def test_window_evaluates_after_where_filter(client, db):

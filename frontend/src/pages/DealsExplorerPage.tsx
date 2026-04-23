@@ -35,8 +35,8 @@ export function DealsExplorerPage() {
   const [error, setError] = useState<unknown | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
-  // Stable references prevent DealDrawer and DealsTable from re-rendering
-  // every time unrelated state (loading flag, filter typing) flips.
+  // Stable handler refs so the memoized DealsTable/DealDrawer/ErrorBanner
+  // don't re-render when unrelated state (loading, filter typing) flips.
   const closeDrawer = useCallback(() => setSelectedDeal(null), []);
   const openDrawer = useCallback((deal: Deal) => setSelectedDeal(deal), []);
   const dismissError = useCallback(() => setError(null), []);

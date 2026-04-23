@@ -59,7 +59,17 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
 
-  const text = await response.text();
+  let text: string;
+  try {
+    text = await response.text();
+  } catch (err) {
+    // Body stream errors mid-read (connection reset, encoding failure) —
+    // surface as a NetworkError so the UI banner can say something useful.
+    throw new NetworkError(
+      `Failed to read response body from ${baseUrl}${path}.`,
+      err,
+    );
+  }
   const body: unknown = text ? safeJson(text) : null;
 
   if (!response.ok) {

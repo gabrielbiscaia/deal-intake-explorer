@@ -4,12 +4,12 @@ from psycopg.sql import SQL
 # with n>=5 and stddev>0 guards. Z>2 threshold. Simple, defensible; consistent with a
 # roughly normal rent distribution.
 #
-# Design tradeoff: window functions evaluate AFTER WHERE but BEFORE LIMIT/OFFSET, so
-# cost scales with filtered-row count (not response size). A page-5 request against
-# 100k unfiltered rows still sorts all 100k to compute the partition stats. At
-# take-home scale (<100 rows) this is sub-millisecond; at production scale consider
-# a materialized snapshot refreshed on import, or a CTE that pre-aggregates stats
-# over the full dataset at the cost of the "outliers in what you're seeing" semantic.
+# Cost invariant: window functions evaluate AFTER WHERE but BEFORE LIMIT/OFFSET, so
+# cost scales with filtered-row count (not response size). A page-5 request still
+# sorts every matching row to compute the partition stats. If this becomes a
+# bottleneck, switch to a materialized snapshot refreshed on import, or a CTE that
+# pre-aggregates stats over the full dataset (at the cost of the "outliers in what
+# you're seeing" semantic).
 SELECT_DEALS_BASE = SQL("""
     SELECT d.id,
            t.name AS tenant_name,
@@ -19,6 +19,8 @@ SELECT_DEALS_BASE = SQL("""
            CASE
              WHEN d.rent_psf IS NULL THEN FALSE
              WHEN COUNT(d.rent_psf) OVER w < 5 THEN FALSE
+             -- STDDEV_SAMP is NULL for n=1 (not 0); coalesce before comparing
+             -- so the guard catches single-value partitions before the divide.
              WHEN COALESCE(STDDEV_SAMP(d.rent_psf) OVER w, 0) = 0 THEN FALSE
              WHEN ABS(d.rent_psf - AVG(d.rent_psf) OVER w)
                   / STDDEV_SAMP(d.rent_psf) OVER w > 2 THEN TRUE
@@ -29,9 +31,7 @@ SELECT_DEALS_BASE = SQL("""
     JOIN properties p ON p.id = d.property_id
 """)
 
-# WINDOW clause for SELECT_DEALS_BASE. Must be composed AFTER any WHERE and
-# BEFORE ORDER BY per SQL grammar. Not needed for COUNT_DEALS_BASE (no window
-# functions there).
+# WINDOW clause must be composed AFTER WHERE and BEFORE ORDER BY per SQL grammar.
 WINDOW_CLAUSE = SQL(" WINDOW w AS (PARTITION BY p.city, p.state) ")
 
 COUNT_DEALS_BASE = SQL("""

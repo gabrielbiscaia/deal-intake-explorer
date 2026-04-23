@@ -1,7 +1,19 @@
 import { buildQuery, request } from './client';
-import type { MarketSummary, MarketSummaryParams } from '../types/deals';
+import {
+  coerceDecimal,
+  type MarketSummary,
+  type MarketSummaryParams,
+} from '../types/deals';
 
-export function getMarketSummary(
+type RawMarketSummary = Omit<
+  MarketSummary,
+  'avg_rent_psf' | 'median_rent_psf'
+> & {
+  avg_rent_psf: number | string | null;
+  median_rent_psf: number | string | null;
+};
+
+export async function getMarketSummary(
   params: MarketSummaryParams,
 ): Promise<MarketSummary> {
   const query = buildQuery({
@@ -10,5 +22,12 @@ export function getMarketSummary(
     min_sqft: params.min_sqft,
     max_sqft: params.max_sqft,
   });
-  return request<MarketSummary>(`/analytics/market-summary${query}`);
+  const raw = await request<RawMarketSummary>(
+    `/analytics/market-summary${query}`,
+  );
+  return {
+    ...raw,
+    avg_rent_psf: coerceDecimal(raw.avg_rent_psf),
+    median_rent_psf: coerceDecimal(raw.median_rent_psf),
+  };
 }

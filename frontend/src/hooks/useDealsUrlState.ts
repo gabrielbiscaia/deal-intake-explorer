@@ -15,6 +15,20 @@ import {
   type SortOrder,
 } from '../types/deals';
 
+/** Named return type for better hover/error messages and easier mocking. */
+export interface DealsUrlState {
+  filters: Filters;
+  sort: SortState;
+  page: number;
+  pageSize: PageSize;
+  params: DealsListParams;
+  updateFilters: (next: Filters) => void;
+  resetFilters: () => void;
+  toggleSort: (field: SortField) => void;
+  changePage: (next: number) => void;
+  changePageSize: (next: PageSize) => void;
+}
+
 const DEFAULT_SORT: SortState = { field: 'created_at', order: 'desc' };
 const DEFAULT_PAGE_SIZE: PageSize = PAGE_SIZES[0];
 const SORT_FIELDS: readonly SortField[] = ['rent_psf', 'size_sqft', 'created_at'];
@@ -27,7 +41,7 @@ const SORT_ORDERS: readonly SortOrder[] = ['asc', 'desc'];
  * Hydration is defensive: unknown enum values, non-numeric coercion, and
  * unknown keys are all dropped silently.
  */
-export function useDealsUrlState() {
+export function useDealsUrlState(): DealsUrlState {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
@@ -167,7 +181,11 @@ function readFilters(params: URLSearchParams): Filters {
 function sanitizeNumString(raw: string | null): string {
   if (!raw) return '';
   const n = Number(raw);
-  return Number.isFinite(n) ? String(n) : '';
+  // Drop non-finite (NaN, Infinity) and negatives. Every filter that binds here
+  // is bounded at zero on the backend (`Field(ge=0)`); surfacing a negative in
+  // the input would just cause a round-trip 422.
+  if (!Number.isFinite(n) || n < 0) return '';
+  return String(n);
 }
 
 function readSort(params: URLSearchParams): SortState {
@@ -198,6 +216,10 @@ function readPageSize(params: URLSearchParams): PageSize {
     : DEFAULT_PAGE_SIZE;
 }
 
+/**
+ * Serialize an API-params object to URL query string. Defaults are stripped so
+ * a clean "no filters" view lands on `/deals` (not `/deals?sort=created_at&order=desc&page=1&page_size=25`).
+ */
 function paramsToURL(apiParams: DealsListParams): URLSearchParams {
   const next = new URLSearchParams();
   for (const [key, value] of Object.entries(apiParams)) {

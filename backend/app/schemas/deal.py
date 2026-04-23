@@ -51,10 +51,10 @@ class DealOut(_DealCore):
 
     id: int
     created_at: datetime
-    # Computed per-query (z-score within city/state partition), not a stored column.
-    # Defaults to False so test fixtures and older clients don't break.
+    # Required, not defaulted. Every SELECT in the deals service computes this
+    # via the window-function CASE — a missing value from the DB is a regression,
+    # not a thing to paper over with a default.
     is_outlier: bool = Field(
-        default=False,
         description=(
             "True when `rent_psf` is >2 standard deviations from the mean of its "
             "(city, state) partition. Requires at least 5 deals with non-null rent "
