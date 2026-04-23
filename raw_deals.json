@@ -1,0 +1,182 @@
+[
+  {
+    "tenant": "Acme Logistics",
+    "address": "1200 NW 7th Ave, Miami, FL 33136",
+    "size": "10,000",
+    "rent": "$34/SF",
+    "lease_type": "triple net",
+    "start_date": "2024-02-01",
+    "term_months": 60,
+    "source": "broker-email"
+  },
+  {
+    "tenant": "Acme Logistics",
+    "address": "1200 NW 7th Ave, Miami, FL 33136",
+    "size": 10000,
+    "rent": "34",
+    "lease_type": "NNN",
+    "start_date": "2024-02-01",
+    "term_months": "60",
+    "source": "csv-import"
+  },
+  {
+    "tenant": "Sunrise Health",
+    "address": "88 Market St, Austin, TX 78701",
+    "size": 8500,
+    "rent": "45000/mo",
+    "lease_type": "gross",
+    "start_date": "2023-11-15",
+    "term_months": "48",
+    "source": "internal"
+  },
+  {
+    "tenant": "Bluewater Capital",
+    "address": "455 Brickell Ave Miami FL",
+    "size": "15,500 sf",
+    "rent": "$52",
+    "lease_type": "Modified Gross",
+    "start_date": "2022-06-01",
+    "term_months": 120,
+    "source": "broker-call"
+  },
+  {
+    "tenant": "Northshore Dental",
+    "address": "901 Main Street, Evanston, IL 60202",
+    "size": "3,200",
+    "rent": "$28/SF",
+    "lease_type": "NNN",
+    "start_date": "2021-09-01",
+    "term_months": 84,
+    "source": "pdf-extract"
+  },
+  {
+    "tenant": "Pulse Fitness",
+    "address": "742 King Rd, San Jose CA 95112",
+    "size": "12000",
+    "rent": "36000/mo",
+    "lease_type": "gross",
+    "start_date": "2020-01-15",
+    "term_months": 120,
+    "source": "legacy-db"
+  },
+  {
+    "tenant": "Pulse Fitness",
+    "address": "742 King Rd, San Jose CA 95112",
+    "size": "12,000 SF",
+    "rent": "$36",
+    "lease_type": "GROSS",
+    "start_date": "2020-01-15",
+    "term_months": 120,
+    "source": "manual-entry"
+  },
+  {
+    "tenant": "Oak & Iron Restaurant",
+    "address": "14 W Hubbard St, Chicago, IL 60654",
+    "size": 5200,
+    "rent": "$68/SF",
+    "lease_type": "nnn",
+    "start_date": "2023-03-01",
+    "term_months": 120,
+    "source": "broker-email"
+  },
+  {
+    "tenant": "Greenline Tech",
+    "address": "77 Massachusetts Ave, Cambridge MA",
+    "size": "9000",
+    "rent": "not provided",
+    "lease_type": "modified",
+    "start_date": "2022-10-01",
+    "term_months": 60,
+    "source": "crm-export"
+  },
+  {
+    "tenant": "Evergreen Preschool",
+    "address": "512 Oak St, Boulder, CO 80302",
+    "size": 4800,
+    "rent": "$22 / sf",
+    "lease_type": "Gross Lease",
+    "start_date": "2019-08-01",
+    "term_months": 120,
+    "source": "broker-email"
+  },
+  {
+    "tenant": "Atlas Consulting",
+    "address": "100 Congress Ave, Austin, TX 78701",
+    "size": "7,500",
+    "rent": "37500 / mo",
+    "lease_type": "Modified Gross",
+    "start_date": "2021-01-01",
+    "term_months": 36,
+    "source": "csv-import"
+  },
+  {
+    "tenant": "Atlas Consulting",
+    "address": "100 Congress Ave, Austin, TX 78701",
+    "size": "7500",
+    "rent": "$60",
+    "lease_type": "mod gross",
+    "start_date": "2021-01-01",
+    "term_months": 36,
+    "source": "manual"
+  },
+  {
+    "tenant": "Coastal Insurance",
+    "address": "300 Ocean Dr, Santa Monica, CA 90401",
+    "size": 6400,
+    "rent": "$75/SF",
+    "lease_type": "NNN",
+    "start_date": "2024-01-01",
+    "term_months": 60,
+    "source": "broker-email"
+  },
+  {
+    "tenant": "Urban Threads",
+    "address": "221B Market Street San Francisco CA",
+    "size": "2,100",
+    "rent": "$95",
+    "lease_type": "gross",
+    "start_date": "2023-07-01",
+    "term_months": 24,
+    "source": "point-of-sale"
+  },
+  {
+    "tenant": "Unknown Tenant",
+    "address": "",
+    "size": "5000",
+    "rent": "$30/SF",
+    "lease_type": "",
+    "start_date": "2022-01-01",
+    "term_months": 60,
+    "source": "csv-import"
+  },
+  {
+    "tenant": "Vertex Robotics",
+    "address": "1600 Amphitheatre Pkwy, Mountain View, CA 94043",
+    "size": 20000,
+    "rent": "$42.50/SF",
+    "lease_type": "NNN",
+    "start_date": "2023-05-15",
+    "term_months": 120,
+    "source": "broker-email"
+  },
+  {
+    "tenant": "Cornerstone Law",
+    "address": "55 Broad St, New York, NY 10004",
+    "size": "6,000",
+    "rent": "42000/mo",
+    "lease_type": "gross",
+    "start_date": "2020-09-01",
+    "term_months": 84,
+    "source": "legacy-system"
+  },
+  {
+    "tenant": "Harbor Coffee",
+    "address": "901 Embarcadero, Oakland CA",
+    "size": "1800",
+    "rent": "$48/SF",
+    "lease_type": "NNN",
+    "start_date": "2021-04-01",
+    "term_months": 60,
+    "source": "broker-email"
+  }
+]

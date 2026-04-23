@@ -1,0 +1,82 @@
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from app.enums import LeaseType
+
+
+class RawDealIn(BaseModel):
+    """Intentionally permissive — raw input is untrusted, normalized downstream."""
+
+    tenant: Any = None
+    address: Any = None
+    size: Any = None
+    rent: Any = None
+    lease_type: Any = None
+    start_date: Any = None
+    term_months: Any = None
+    source: Any = None
+
+
+class _DealCore(BaseModel):
+    """Shared fields between the normalizer's output and the API's response.
+
+    Single source of truth — change a field here and both NormalizedDeal and
+    DealOut stay in sync.
+    """
+
+    tenant_name: str
+    street: str
+    city: str
+    state: str
+    zip: str | None = None
+    size_sqft: int
+    rent_psf: Decimal | None = None
+    lease_type: LeaseType
+    start_date: date
+    term_months: int
+    source: str | None = None
+
+
+class NormalizedDeal(_DealCore):
+    """Strict output of the normalization pipeline — canonical types."""
+
+    flags: list[str] = []
+
+
+class DealOut(_DealCore):
+    """API response shape for a single deal."""
+
+    id: int
+    created_at: datetime
+
+
+class DealListOut(BaseModel):
+    items: list[DealOut]
+    total: int
+    page: int
+    page_size: int
+
+
+_State = Annotated[str, StringConstraints(min_length=2, max_length=2)]
+
+
+class DealFilters(BaseModel):
+    city: str | None = None
+    state: _State | None = None
+    min_sqft: int | None = Field(default=None, ge=0)
+    max_sqft: int | None = Field(default=None, ge=0)
+    min_rent_psf: Decimal | None = Field(default=None, ge=0)
+    max_rent_psf: Decimal | None = Field(default=None, ge=0)
+    lease_type: LeaseType | None = None
+    search: str | None = None
+    sort: Literal["rent_psf", "size_sqft", "created_at"] = "created_at"
+    order: Literal["asc", "desc"] = "desc"
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=25, ge=1, le=100)
+    # Note: inverted ranges (min > max) are not rejected — they simply produce
+    # zero results, which is the expected database semantic. Explicit validation
+    # would need a FastAPI exception handler for ValidationError from Depends(),
+    # which isn't worth the ceremony for this UX guard.
