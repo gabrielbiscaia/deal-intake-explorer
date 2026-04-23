@@ -101,6 +101,42 @@ def test_list_deals_sort_rent_asc_page_1(client, db):
     assert rents[1] == 35.00
 
 
+def test_list_deals_sqft_range_filter(client, db):
+    _seed_fixture_set(db)
+    # Fixture sizes: 2000, 3000, 1500, 5000, 2500
+    r = client.get("/deals", params={"min_sqft": 2000, "max_sqft": 3000})
+    body = r.json()
+    assert body["total"] == 3
+    for item in body["items"]:
+        assert 2000 <= item["size_sqft"] <= 3000
+
+
+def test_list_deals_search_escapes_sql_wildcards(client, db):
+    _seed_fixture_set(db)
+    # Passing `%` should NOT match every row — wildcards are escaped.
+    r = client.get("/deals", params={"search": "%"})
+    assert r.json()["total"] == 0
+
+
+def test_list_deals_state_length_validation(client):
+    """state must be exactly 2 chars — matches /analytics surface."""
+    r = client.get("/deals", params={"state": "Florida"})
+    assert r.status_code == 422
+
+
+def test_list_deals_page_size_validation(client):
+    r = client.get("/deals", params={"page_size": 1000})
+    assert r.status_code == 422
+
+
+def test_list_deals_page_beyond_last_returns_empty(client, db):
+    _seed_fixture_set(db)
+    r = client.get("/deals", params={"page": 10, "page_size": 25})
+    body = r.json()
+    assert body["items"] == []
+    assert body["total"] == 5
+
+
 def test_list_deals_pagination_second_page(client, db):
     _seed_fixture_set(db)
     r = client.get(

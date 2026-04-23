@@ -103,3 +103,30 @@ def test_market_summary_decimals_quantized_to_2dp(client, db):
     # Exact string match (not just numeric equality) — the whole point of quantizing.
     assert body["avg_rent_psf"] == "33.60"
     assert body["median_rent_psf"] == "34.00"
+
+
+def test_market_summary_sqft_bounds_filter(client, db):
+    """min_sqft eliminates Miami's 1000-sqft rows — deal_count drops to 0."""
+    _seed_miami_and_austin(db)
+    r = client.get(
+        "/analytics/market-summary",
+        params={"city": "Miami", "state": "FL", "min_sqft": 2000},
+    )
+    body = r.json()
+    assert body["deal_count"] == 0
+    assert body["avg_rent_psf"] is None
+
+
+def test_market_summary_state_length_validation(client):
+    r = client.get(
+        "/analytics/market-summary", params={"city": "Miami", "state": "Florida"}
+    )
+    assert r.status_code == 422
+
+
+def test_market_summary_negative_sqft_validation(client):
+    r = client.get(
+        "/analytics/market-summary",
+        params={"city": "Miami", "state": "FL", "min_sqft": -1},
+    )
+    assert r.status_code == 422

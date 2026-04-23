@@ -17,6 +17,7 @@ def _raw_deals() -> list[dict]:
 
 
 def test_import_all_raw_deals(client):
+    """Pin exact counts — raw_deals.json is stable input; drift here is a regression."""
     rows = _raw_deals()
     assert len(rows) == 18
 
@@ -24,18 +25,15 @@ def test_import_all_raw_deals(client):
     assert r.status_code == 200
     body = r.json()
 
-    imported = body["imported"]
-    skipped = body["skipped_duplicate"]
-    invalid = body["invalid"]
-
-    # Every input row is accounted for in exactly one bucket.
-    assert imported + skipped + len(invalid) == len(rows)
-    # raw_deals.json contains duplicate Acme / Pulse / Atlas rows — expect skips.
-    assert skipped >= 1
+    assert body["imported"] == 14
+    assert body["skipped_duplicate"] == 3
+    assert len(body["invalid"]) == 1
+    assert body["invalid"][0]["tenant"] == "Unknown Tenant"
+    assert "address_missing" in body["invalid"][0]["errors"]
 
     listed = client.get("/deals", params={"page_size": 100})
     assert listed.status_code == 200
-    assert listed.json()["total"] == imported
+    assert listed.json()["total"] == body["imported"]
 
 
 def test_import_empty_batch(client):
@@ -118,7 +116,6 @@ def test_import_in_batch_dedupe(client):
         "term_months": 12,
         "source": "test",
     }
-    # Exact duplicate of same_key, and a unique row that shares the address but a different tenant.
     unique = {**same_key, "tenant": "Unique Co"}
     batch = [same_key, dict(same_key), unique]
 
@@ -129,3 +126,60 @@ def test_import_in_batch_dedupe(client):
     assert body["imported"] == 2           # first same_key + unique
     assert body["skipped_duplicate"] == 1  # second same_key
     assert body["invalid"] == []
+
+
+def test_import_tenant_case_insensitive_collision(client, db):
+    """Different casing of the same tenant collapses to one row + one dedupe group."""
+    row1 = {
+        "tenant": "Acme Corp",
+        "address": "1 Main St, Miami, FL 33101",
+        "size": 1000, "rent": "$25/SF", "lease_type": "NNN",
+        "start_date": "2024-01-01", "term_months": 12, "source": "test",
+    }
+    row2 = {**row1, "tenant": "ACME CORP"}
+
+    r = client.post("/deals/import", json=[row1, row2])
+    body = r.json()
+    assert body["imported"] == 1
+    assert body["skipped_duplicate"] == 1
+
+    cur = db.cursor()
+    cur.execute("SELECT count(*) AS n FROM tenants WHERE name_normalized = 'acme corp'")
+    assert cur.fetchone()["n"] == 1
+
+
+def test_import_address_unparseable_returns_row_error(client):
+    """Ambiguous address (two cities/states) — usaddress RepeatedLabelError path."""
+    row = {
+        "tenant": "Weird Co",
+        "address": "100 Main St Miami FL 33101 Austin TX 78701",
+        "size": 1000, "rent": "10", "lease_type": "nnn",
+        "start_date": "2024-01-01", "term_months": 12, "source": "test",
+    }
+    r = client.post("/deals/import", json=[row])
+    body = r.json()
+    assert body["imported"] == 0
+    assert "address_unparseable" in body["invalid"][0]["errors"]
+
+
+def test_import_rent_unparseable_flag_persists(client, db):
+    """rent='not provided' → row persists with rent_psf=NULL + flags=['rent_unparseable']."""
+    raw = {
+        "tenant": "FlagTest Co",
+        "address": "77 Flag Rd, Austin, TX 78701",
+        "size": 5000, "rent": "not provided", "lease_type": "modified",
+        "start_date": "2024-05-01", "term_months": 36, "source": "test",
+    }
+    r = client.post("/deals/import", json=[raw])
+    body = r.json()
+    assert body["imported"] == 1
+    assert body["invalid"] == []
+
+    cur = db.cursor()
+    cur.execute(
+        "SELECT d.rent_psf, d.flags FROM deals d JOIN tenants t ON t.id = d.tenant_id "
+        "WHERE t.name_normalized = 'flagtest co'"
+    )
+    row = cur.fetchone()
+    assert row["rent_psf"] is None
+    assert row["flags"] == ["rent_unparseable"]
