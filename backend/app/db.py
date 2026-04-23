@@ -1,9 +1,12 @@
+import logging
 from pathlib import Path
 
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from app.config import settings
+
+log = logging.getLogger("deal_intake.db")
 
 pool = ConnectionPool(
     conninfo=settings.database_url,
@@ -15,7 +18,6 @@ pool = ConnectionPool(
 
 
 def get_db():
-    """FastAPI dependency — yields a dict_row connection inside a transaction."""
     with pool.connection() as conn:
         with conn.transaction():
             yield conn
@@ -24,5 +26,6 @@ def get_db():
 def init_db() -> None:
     """Idempotent schema load — schema.sql guards itself with DO-blocks + IF NOT EXISTS."""
     schema_path = Path(__file__).parent / "sql" / "schema.sql"
+    log.info("applying schema from %s", schema_path)
     with pool.connection() as conn, conn.cursor() as cur:
         cur.execute(schema_path.read_text())

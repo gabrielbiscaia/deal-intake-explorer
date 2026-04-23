@@ -16,12 +16,16 @@ log = logging.getLogger("deal_intake")
 async def lifespan(_: FastAPI):
     # Pool cleanup guarded by try/finally — if pool.wait() or init_db() raises
     # on startup, we still close the pool instead of leaking connections.
+    log.info("opening connection pool")
     pool.open()
     try:
         pool.wait()
+        log.info("loading schema")
         init_db()
+        log.info("startup complete")
         yield
     finally:
+        log.info("closing connection pool")
         pool.close()
 
 
@@ -38,11 +42,21 @@ app.add_middleware(
 
 @app.exception_handler(psycopg.Error)
 async def psycopg_error_handler(request: Request, exc: psycopg.Error) -> JSONResponse:
-    """Keep raw DB errors out of HTTP responses. Stack goes to logs; client sees a shape."""
-    log.exception("database error: %s %s", request.method, request.url.path)
+    """Keep raw DB errors out of HTTP responses. Stack + SQLSTATE go to logs."""
+    sqlstate = getattr(exc, "sqlstate", None)
+    log.exception(
+        "database error: %s %s sqlstate=%s",
+        request.method,
+        request.url.path,
+        sqlstate,
+    )
     return JSONResponse(
         status_code=500,
-        content={"detail": "database error", "type": exc.__class__.__name__},
+        content={
+            "detail": "database error",
+            "type": exc.__class__.__name__,
+            "sqlstate": sqlstate,
+        },
     )
 
 
