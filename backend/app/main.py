@@ -21,21 +21,29 @@ async def lifespan(_: FastAPI):
     log.info("opening connection pool")
     pool.open()
     try:
-        pool.wait()
-        log.info("loading schema")
-        init_db()
-        # Make auth posture visible in logs — "no API_KEY configured" and
-        # "API_KEY accidentally empty" look identical at runtime otherwise.
-        if settings.api_key is None:
-            log.info("api-key auth: DISABLED (API_KEY env unset)")
-        elif settings.api_key == "":
-            log.warning(
-                "api-key auth: DISABLED (API_KEY env is empty string — "
-                "check for a broken ${API_KEY:-} expansion in your .env)"
-            )
-        else:
-            log.info("api-key auth: ENABLED (X-API-Key required on /deals and /analytics)")
-        log.info("startup complete")
+        try:
+            pool.wait()
+            log.info("loading schema")
+            init_db()
+            # Make auth posture visible in logs — "no API_KEY configured" and
+            # "API_KEY accidentally empty" look identical at runtime otherwise.
+            if settings.api_key is None:
+                log.info("api-key auth: DISABLED (API_KEY env unset)")
+            elif settings.api_key == "":
+                log.warning(
+                    "api-key auth: DISABLED (API_KEY env is empty string — "
+                    "check for a broken ${API_KEY:-} expansion in your .env)"
+                )
+            else:
+                log.info("api-key auth: ENABLED (X-API-Key required on /deals and /analytics)")
+            log.info("startup complete")
+        except Exception:
+            # Without this, the stack trace from pool.wait()/init_db() still
+            # surfaces via uvicorn's default handler but with no app-specific
+            # context. Logging explicitly names this as a startup failure and
+            # attaches the "deal_intake" logger for filtering.
+            log.exception("startup failed")
+            raise
         yield
     finally:
         log.info("closing connection pool")

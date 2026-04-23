@@ -1,4 +1,4 @@
-import { memo, useCallback, type KeyboardEvent } from 'react';
+import { memo, useCallback, type MouseEvent } from 'react';
 import { OutlierBadge } from '../atoms';
 import type { Deal, SortField } from '../../types/deals';
 import {
@@ -77,34 +77,45 @@ type RowProps = {
 };
 
 function DealRowImpl({ deal, onClick }: RowProps) {
-  const handleClick = useCallback(() => {
+  const handleRowClick = useCallback(() => {
     onClick?.(deal);
   }, [onClick, deal]);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLTableRowElement>) => {
+  // Button's onClick runs handler + stops the event so the row's onClick
+  // doesn't fire a second time (benign no-op, but cleaner).
+  const handleButtonClick = useCallback(
+    (e: MouseEvent<HTMLButtonElement>) => {
       if (!onClick) return;
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        onClick(deal);
-      }
+      e.stopPropagation();
+      onClick(deal);
     },
     [onClick, deal],
   );
 
+  // A11y: `<tr>` stays a plain row (screen readers announce it as a table
+  // row, not a button). The tenant name in the first cell is the real
+  // interactive control — a button that AT reads naturally. Whole-row click
+  // is kept as a mouse affordance only.
   const clickable = !!onClick;
   return (
     <tr
       className={clickable ? styles.clickableRow : undefined}
-      tabIndex={clickable ? 0 : undefined}
-      role={clickable ? 'button' : undefined}
-      aria-label={clickable ? `Open details for ${deal.tenant_name}` : undefined}
-      onClick={clickable ? handleClick : undefined}
-      onKeyDown={clickable ? handleKeyDown : undefined}
+      onClick={clickable ? handleRowClick : undefined}
     >
       <td>
         <span className={styles.tenantCell}>
-          {deal.tenant_name}
+          {clickable ? (
+            <button
+              type="button"
+              className={styles.tenantTrigger}
+              onClick={handleButtonClick}
+              aria-label={`Open details for ${deal.tenant_name}`}
+            >
+              {deal.tenant_name}
+            </button>
+          ) : (
+            deal.tenant_name
+          )}
           {deal.is_outlier && (
             <OutlierBadge title="Rent is >2 standard deviations from the city/state average" />
           )}

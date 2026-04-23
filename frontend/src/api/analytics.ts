@@ -1,9 +1,6 @@
 import { buildQuery, request } from './client';
-import {
-  coerceDecimal,
-  type MarketSummary,
-  type MarketSummaryParams,
-} from '../types/deals';
+import { coerceDecimal } from './coerce';
+import type { MarketSummary, MarketSummaryParams } from '../types/deals';
 
 type RawMarketSummary = Omit<
   MarketSummary,

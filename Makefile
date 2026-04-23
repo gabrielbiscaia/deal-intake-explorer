@@ -16,6 +16,7 @@ seed:
 
 test:
 	docker compose exec -T backend pytest
+	docker compose exec -T frontend bun run test
 
 lint:
 	docker compose exec -T backend ruff check .

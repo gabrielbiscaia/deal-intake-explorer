@@ -1,10 +1,10 @@
 import { buildQuery, request } from './client';
-import {
-  coerceDecimal,
-  type Deal,
-  type DealsListParams,
-  type DealsPage,
-  type ImportReport,
+import { coerceDecimal } from './coerce';
+import type {
+  Deal,
+  DealsListParams,
+  DealsPage,
+  ImportReport,
 } from '../types/deals';
 
 export function importDeals(raw: unknown[]): Promise<ImportReport> {
