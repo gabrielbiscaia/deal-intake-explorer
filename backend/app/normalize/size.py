@@ -12,38 +12,38 @@ from __future__ import annotations
 
 import re
 
-from .errors import SIZE_UNPARSEABLE
+from .errors import ErrorCode
 
 # Strip trailing "sf"/"SF"/"sqft"/"square feet" and whitespace/commas.
 _SUFFIX_RE = re.compile(r"(?i)\b(sq\s*ft|sqft|square\s*feet|sf)\b")
 
 
-def normalize_size(raw: object) -> tuple[int | None, str | None]:
+def normalize_size(raw: object) -> tuple[int | None, ErrorCode | None]:
     if raw is None:
-        return None, SIZE_UNPARSEABLE
+        return None, ErrorCode.SIZE_UNPARSEABLE
 
-    # Numeric fast path.
-    if isinstance(raw, bool):  # bool is an int subclass — reject explicitly.
-        return None, SIZE_UNPARSEABLE
+    # bool is an int subclass — reject before the int branch treats True as 1.
+    if isinstance(raw, bool):
+        return None, ErrorCode.SIZE_UNPARSEABLE
     if isinstance(raw, int):
-        return (raw, None) if raw > 0 else (None, SIZE_UNPARSEABLE)
+        return (raw, None) if raw > 0 else (None, ErrorCode.SIZE_UNPARSEABLE)
     if isinstance(raw, float):
         if raw <= 0 or raw != raw:  # NaN check
-            return None, SIZE_UNPARSEABLE
+            return None, ErrorCode.SIZE_UNPARSEABLE
         return int(raw), None
 
     if not isinstance(raw, str):
-        return None, SIZE_UNPARSEABLE
+        return None, ErrorCode.SIZE_UNPARSEABLE
 
     cleaned = _SUFFIX_RE.sub("", raw).replace(",", "").strip()
     if not cleaned:
-        return None, SIZE_UNPARSEABLE
+        return None, ErrorCode.SIZE_UNPARSEABLE
 
     try:
         value = round(float(cleaned))
     except (TypeError, ValueError):
-        return None, SIZE_UNPARSEABLE
+        return None, ErrorCode.SIZE_UNPARSEABLE
 
     if value <= 0:
-        return None, SIZE_UNPARSEABLE
+        return None, ErrorCode.SIZE_UNPARSEABLE
     return value, None

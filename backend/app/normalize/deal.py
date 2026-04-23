@@ -17,66 +17,60 @@ from app.schemas.common import RowError
 from app.schemas.deal import NormalizedDeal, RawDealIn
 
 from .address import normalize_address
-from .errors import (
-    ADDRESS_MISSING,
-    ADDRESS_UNPARSEABLE,
-    RENT_UNPARSEABLE,
-    START_DATE_INVALID,
-    TENANT_MISSING,
-    TERM_MONTHS_INVALID,
-)
+from .errors import ErrorCode
 from .lease_type import normalize_lease_type
 from .rent import normalize_rent
 from .size import normalize_size
 
-try:  # dateutil is available inside docker; be forgiving if missing.
+try:  # dateutil ships in prod; fall back to strict ISO if a bare venv lacks it.
     from dateutil import parser as _dateparser  # type: ignore
 except ImportError:  # pragma: no cover
     _dateparser = None  # type: ignore
 
 
-def _parse_start_date(raw: object) -> tuple[date | None, str | None]:
+def _parse_start_date(raw: object) -> tuple[date | None, ErrorCode | None]:
     if raw is None:
-        return None, START_DATE_INVALID
+        return None, ErrorCode.START_DATE_INVALID
     if isinstance(raw, date) and not isinstance(raw, datetime):
         return raw, None
     if isinstance(raw, datetime):
         return raw.date(), None
     if not isinstance(raw, str):
-        return None, START_DATE_INVALID
+        return None, ErrorCode.START_DATE_INVALID
     text = raw.strip()
     if not text:
-        return None, START_DATE_INVALID
+        return None, ErrorCode.START_DATE_INVALID
     if _dateparser is not None:
         try:
             return _dateparser.parse(text).date(), None
         except (ValueError, OverflowError, TypeError):
-            return None, START_DATE_INVALID
+            return None, ErrorCode.START_DATE_INVALID
     try:  # pragma: no cover - exercised only when dateutil missing
         return datetime.fromisoformat(text).date(), None
     except ValueError:
-        return None, START_DATE_INVALID
+        return None, ErrorCode.START_DATE_INVALID
 
 
-def _parse_term_months(raw: object) -> tuple[int | None, str | None]:
+def _parse_term_months(raw: object) -> tuple[int | None, ErrorCode | None]:
+    # bool is an int subclass — reject before the int branch sees True/False.
     if isinstance(raw, bool) or raw is None:
-        return None, TERM_MONTHS_INVALID
+        return None, ErrorCode.TERM_MONTHS_INVALID
     if isinstance(raw, int):
-        return (raw, None) if raw > 0 else (None, TERM_MONTHS_INVALID)
+        return (raw, None) if raw > 0 else (None, ErrorCode.TERM_MONTHS_INVALID)
     if isinstance(raw, float):
         if raw <= 0 or raw != raw:
-            return None, TERM_MONTHS_INVALID
+            return None, ErrorCode.TERM_MONTHS_INVALID
         return int(raw), None
     if isinstance(raw, str):
         text = raw.strip()
         if not text:
-            return None, TERM_MONTHS_INVALID
+            return None, ErrorCode.TERM_MONTHS_INVALID
         try:
             value = int(float(text))
         except (TypeError, ValueError):
-            return None, TERM_MONTHS_INVALID
-        return (value, None) if value > 0 else (None, TERM_MONTHS_INVALID)
-    return None, TERM_MONTHS_INVALID
+            return None, ErrorCode.TERM_MONTHS_INVALID
+        return (value, None) if value > 0 else (None, ErrorCode.TERM_MONTHS_INVALID)
+    return None, ErrorCode.TERM_MONTHS_INVALID
 
 
 def _clean_tenant(raw: object) -> str | None:
@@ -91,8 +85,8 @@ def _clean_tenant(raw: object) -> str | None:
 def _clean_source(raw: object) -> str | None:
     """Pass-through metadata — coerce scalars to string, drop None/empty.
 
-    Anything goes here; we never validate it. Preserving info via `str()` beats
-    silently losing a non-string `source` in a downstream audit trail.
+    Anything goes here; we never validate it. Preserving info via `str()`
+    beats silently losing a non-string `source` in a downstream audit trail.
     """
     if raw is None:
         return None
@@ -101,25 +95,27 @@ def _clean_source(raw: object) -> str | None:
     return stripped or None
 
 
-_BLOCKING = frozenset(
+# Blocking error codes cause a RowError return; anything else surfaces as a flag.
+_BLOCKING: frozenset[ErrorCode] = frozenset(
     {
-        "size_unparseable",
-        ADDRESS_MISSING,
-        ADDRESS_UNPARSEABLE,
-        START_DATE_INVALID,
-        TERM_MONTHS_INVALID,
-        TENANT_MISSING,
+        ErrorCode.SIZE_UNPARSEABLE,
+        ErrorCode.ADDRESS_MISSING,
+        ErrorCode.ADDRESS_UNPARSEABLE,
+        ErrorCode.START_DATE_INVALID,
+        ErrorCode.TERM_MONTHS_INVALID,
+        ErrorCode.TENANT_MISSING,
     }
 )
 
 
 def normalize_deal(raw: RawDealIn, index: int) -> NormalizedDeal | RowError:
-    errors: list[str] = []
+    errors: list[ErrorCode] = []
 
     size, size_err = normalize_size(raw.size)
     if size_err:
         errors.append(size_err)
 
+    # lease_type never errors — discard the second slot (typed Literal[None]).
     lease_type, _ = normalize_lease_type(raw.lease_type)
 
     address, address_err = normalize_address(raw.address)
@@ -140,16 +136,16 @@ def normalize_deal(raw: RawDealIn, index: int) -> NormalizedDeal | RowError:
 
     tenant = _clean_tenant(raw.tenant)
     if not tenant:
-        errors.append(TENANT_MISSING)
+        errors.append(ErrorCode.TENANT_MISSING)
 
     has_blocking = any(code in _BLOCKING for code in errors)
     if has_blocking:
         return RowError(index=index, tenant=tenant, errors=errors)
 
     # Only non-blocking path left is rent_unparseable.
-    flags: list[str] = [RENT_UNPARSEABLE] if rent_err else []
+    flags: list[str] = [ErrorCode.RENT_UNPARSEABLE.value] if rent_err else []
 
-    # At this point size/address/start_date/term_months/tenant are all valid.
+    # At this point size / address / start_date / term_months / tenant are all valid.
     assert size is not None
     assert address is not None
     assert start_date is not None
