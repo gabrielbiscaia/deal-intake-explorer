@@ -1,4 +1,3 @@
-"""Deals list service — composes filter/sort/paginate SQL fragments safely."""
 from psycopg import Connection
 from psycopg.sql import SQL, Composed
 
@@ -8,6 +7,13 @@ from app.sql.queries.deals import (
     SELECT_DEALS_BASE,
     SORT_COLUMNS,
 )
+
+
+def _escape_like(value: str) -> str:
+    """Escape SQL LIKE metacharacters so a user-supplied `search=%` doesn't
+    match every row. Pairs with an `ESCAPE '\\\\'` clause in the query.
+    """
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def list_deals(conn: Connection, filters: DealFilters) -> DealListOut:
@@ -43,8 +49,14 @@ def list_deals(conn: Connection, filters: DealFilters) -> DealListOut:
         params.append(filters.lease_type.value)
 
     if filters.search is not None:
-        like = f"%{filters.search}%"
-        preds.append(SQL("(t.name ILIKE %s OR p.street ILIKE %s OR p.city ILIKE %s)"))
+        like = f"%{_escape_like(filters.search)}%"
+        preds.append(
+            SQL(
+                "(t.name ILIKE %s ESCAPE '\\' "
+                "OR p.street ILIKE %s ESCAPE '\\' "
+                "OR p.city ILIKE %s ESCAPE '\\')"
+            )
+        )
         params.extend([like, like, like])
 
     where = (
@@ -53,7 +65,11 @@ def list_deals(conn: Connection, filters: DealFilters) -> DealListOut:
         else SQL("")
     )
 
-    direction = SQL("ASC NULLS LAST") if filters.order == "asc" else SQL("DESC NULLS LAST")
+    # NULLS LAST is a product decision — deals with unparseable rent should not
+    # float to the top of a rent-sorted list, regardless of direction.
+    direction = (
+        SQL("ASC NULLS LAST") if filters.order == "asc" else SQL("DESC NULLS LAST")
+    )
     order = Composed([
         SQL(" ORDER BY "),
         SORT_COLUMNS[filters.sort],
