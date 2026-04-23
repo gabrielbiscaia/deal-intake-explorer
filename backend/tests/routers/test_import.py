@@ -8,9 +8,9 @@ from pathlib import Path
 
 
 def _raw_deals() -> list[dict]:
-    in_docker = Path("/app/raw_deals.json")
-    if in_docker.exists():
-        return json.loads(in_docker.read_text())
+    for candidate in (Path("/raw_deals.json"), Path("/app/raw_deals.json")):
+        if candidate.exists():
+            return json.loads(candidate.read_text())
     # When running from the host, the file sits at the repo root.
     # backend/tests/routers/test_import.py -> parents[3] is the repo root.
     return json.loads((Path(__file__).parents[3] / "raw_deals.json").read_text())

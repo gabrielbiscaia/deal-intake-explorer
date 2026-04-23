@@ -2,7 +2,7 @@
 
 Python service that ingests messy commercial real-estate deal JSON, normalizes it, and exposes a small API. The frontend (separate) consumes this backend.
 
-Full engineering conventions live in [`CLAUDE.md`](./CLAUDE.md). Spec lives in the root [`README.md`](../README.md).
+Full engineering conventions live in [`CLAUDE.md`](./CLAUDE.md). Spec lives in the root [`ASSIGNMENT.md`](../ASSIGNMENT.md).
 
 ---
 
@@ -21,7 +21,7 @@ curl -X POST localhost:8000/deals/import \
      --data @raw_deals.json | jq
 ```
 
-Services come up as `db` (Postgres 16 on `:5432`) and `backend` (FastAPI on `:8000`). The backend auto-loads `app/sql/schema.sql` on startup. `raw_deals.json` is mounted read-only at `/app/raw_deals.json` for in-container tests.
+Services come up as `db` (Postgres 16 on `:5432`) and `backend` (FastAPI on `:8000`). The backend auto-loads `app/sql/schema.sql` on startup. `raw_deals.json` is mounted read-only at `/raw_deals.json` for in-container tests (outside `/app` to avoid overlapping with the `./backend:/app` bind mount on Docker Desktop virtiofs).
 
 ### Option B — Local Postgres + venv
 
