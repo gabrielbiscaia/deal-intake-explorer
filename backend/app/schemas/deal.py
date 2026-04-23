@@ -53,7 +53,15 @@ class DealOut(_DealCore):
     created_at: datetime
     # Computed per-query (z-score within city/state partition), not a stored column.
     # Defaults to False so test fixtures and older clients don't break.
-    is_outlier: bool = False
+    is_outlier: bool = Field(
+        default=False,
+        description=(
+            "True when `rent_psf` is >2 standard deviations from the mean of its "
+            "(city, state) partition. Requires at least 5 deals with non-null rent "
+            "in the same partition and non-zero stddev. Computed per query, after "
+            "filters are applied — so filters reshape the comparison set."
+        ),
+    )
 
 
 class DealListOut(BaseModel):

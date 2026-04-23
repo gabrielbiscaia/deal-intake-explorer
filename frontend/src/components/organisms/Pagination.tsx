@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import { memo, type ChangeEvent } from 'react';
 import { Button } from '../atoms';
 import { FormField } from '../molecules';
 import { PAGE_SIZES, type PageSize } from './dealsExplorer.types';
@@ -12,7 +12,7 @@ type Props = {
   onPageSizeChange: (next: PageSize) => void;
 };
 
-export function Pagination({
+function PaginationImpl({
   page,
   pageSize,
   total,
@@ -79,3 +79,5 @@ export function Pagination({
     </div>
   );
 }
+
+export const Pagination = memo(PaginationImpl);

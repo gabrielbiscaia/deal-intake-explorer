@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { memo, useEffect, type ReactNode } from 'react';
+import { OutlierBadge } from '../atoms';
 import type { Deal } from '../../types/deals';
 import {
   formatCreatedAt,
@@ -21,7 +22,7 @@ type Props = {
  * focus trap — ESC and backdrop cover the common close paths; a hand-rolled
  * trap adds bug surface without adding value at this scope.
  */
-export function DealDrawer({ deal, onClose }: Props) {
+function DealDrawerImpl({ deal, onClose }: Props) {
   useEffect(() => {
     if (!deal) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -64,9 +65,7 @@ export function DealDrawer({ deal, onClose }: Props) {
             <h2 id="deal-drawer-title" className={styles.title}>
               {deal.tenant_name}
             </h2>
-            {deal.is_outlier && (
-              <span className={styles.outlierBadge}>Outlier</span>
-            )}
+            {deal.is_outlier && <OutlierBadge />}
           </div>
           <button
             type="button"
@@ -93,6 +92,11 @@ export function DealDrawer({ deal, onClose }: Props) {
     </div>
   );
 }
+
+// Memoized: re-renders only when `deal` or `onClose` change. Keeps the drawer
+// static while the parent re-renders from unrelated state (loading, debounced
+// fetch, filter typing).
+export const DealDrawer = memo(DealDrawerImpl);
 
 type FieldProps = { label: string; children: ReactNode };
 

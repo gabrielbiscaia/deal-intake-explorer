@@ -1,7 +1,7 @@
-import type { ChangeEvent } from 'react';
+import { memo, type ChangeEvent } from 'react';
 import { Button } from '../atoms';
 import { FormField } from '../molecules';
-import type { LeaseType } from '../../types/deals';
+import { LEASE_TYPES, type LeaseType } from '../../types/deals';
 import type { Filters } from './dealsExplorer.types';
 import styles from './FilterBar.module.css';
 
@@ -13,13 +13,10 @@ type Props = {
 
 const LEASE_OPTIONS: Array<{ value: '' | LeaseType; label: string }> = [
   { value: '', label: 'Any' },
-  { value: 'NNN', label: 'NNN' },
-  { value: 'GROSS', label: 'GROSS' },
-  { value: 'MODIFIED', label: 'MODIFIED' },
-  { value: 'UNKNOWN', label: 'UNKNOWN' },
+  ...LEASE_TYPES.map((v) => ({ value: v, label: v })),
 ];
 
-export function FilterBar({ value, onChange, onReset }: Props) {
+function FilterBarImpl({ value, onChange, onReset }: Props) {
   const set = <K extends keyof Filters>(key: K, next: Filters[K]) => {
     onChange({ ...value, [key]: next });
   };
@@ -124,3 +121,8 @@ export function FilterBar({ value, onChange, onReset }: Props) {
     </div>
   );
 }
+
+// Memoized: re-renders only when `value`, `onChange`, or `onReset` change by
+// reference. Stable callbacks from the parent (via useCallback) make keystrokes
+// in unrelated state not re-render the whole filter bar.
+export const FilterBar = memo(FilterBarImpl);

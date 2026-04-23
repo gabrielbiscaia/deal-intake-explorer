@@ -140,10 +140,12 @@ Errors are **accumulated per row**, not fail-fast. `POST /deals/import` returns 
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/healthz` | Connection pool + `SELECT 1` |
-| POST | `/deals/import` | Array of raw deals → `ImportReport` |
-| GET | `/deals` | Filters: `city`, `state`, `min_sqft`, `max_sqft`, `min_rent_psf`, `max_rent_psf`, `lease_type`, `search` (tenant/street/city ILIKE). Sort: `rent_psf \| size_sqft \| created_at` × `asc \| desc`. Paginate: `page` (≥1), `page_size` (1–100) |
-| GET | `/analytics/market-summary` | Required `city`, `state`. Optional `min_sqft`, `max_sqft`. Returns `deal_count`, `avg_rent_psf`, `median_rent_psf` (SQL `percentile_cont`), `lease_type_breakdown` |
+| GET | `/healthz` | Connection pool + `SELECT 1`. Always public. |
+| POST | `/deals/import` | Array of raw deals → `ImportReport`. Protected when `API_KEY` is set. |
+| GET | `/deals` | Filters: `city`, `state`, `min_sqft`, `max_sqft`, `min_rent_psf`, `max_rent_psf`, `lease_type`, `search` (tenant/street/city ILIKE). Sort: `rent_psf \| size_sqft \| created_at` × `asc \| desc`. Paginate: `page` (≥1), `page_size` (1–100). Each item includes `is_outlier: bool` (z-score >2 within the (city, state) partition, n≥5, stddev>0, computed after WHERE). Protected when `API_KEY` is set. |
+| GET | `/analytics/market-summary` | Required `city`, `state`. Optional `min_sqft`, `max_sqft`. Returns `deal_count`, `avg_rent_psf`, `median_rent_psf` (SQL `percentile_cont`), `lease_type_breakdown`. Protected when `API_KEY` is set. |
+
+**Optional auth.** When the `API_KEY` env var is set (unset by default), protected routes require `X-API-Key: <value>`. Mismatch → `401 {"detail": "Invalid or missing API key"}`. `OPTIONS` preflight and `/healthz` are always public. Key comparison uses `secrets.compare_digest` (constant time). Lives in `app/security.py`.
 
 Interactive docs: `http://localhost:8000/docs`.
 
@@ -195,9 +197,9 @@ The stack is right for the spec's scale (40–80 rows). These become real concer
 
 11. **Structured logging + request tracing.** Today uvicorn's access log is it. `structlog` + `request_id` middleware, ship to wherever logs land.
 
-12. **API auth.** Even a static API key header would be a reasonable first step.
+12. **Per-user auth.** The shipped static `API_KEY` is fine for locking down a dev/demo deploy, but real production needs per-user credentials (OAuth/JWT, session cookies) and revocation. The static key also inlines into the frontend bundle via `VITE_API_KEY` — anyone loading the SPA can read it. Treat it as "keep casual scrapers out," not as real authz.
 
-13. **Anomaly flags.** Flag deals whose `rent_psf` is >3σ from the city/state mean. Stretch goal in the spec; pairs naturally with the analytics endpoint.
+13. **Richer anomaly scoring.** The shipped `is_outlier` is a boolean z-score flag computed at query time (partition by city+state, n≥5, |z|>2). Next steps: expose a numeric score, distinguish high-rent vs low-rent outliers, and add the reasoning in the API (e.g., "rent is 2.4σ above the Miami FL avg of $43/SF over 6 comparable deals"). Consider a materialized snapshot refreshed on import if query-time window cost becomes material at scale.
 
 ---
 

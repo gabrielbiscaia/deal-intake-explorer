@@ -67,9 +67,11 @@ Key invariants:
 Spec'd in `../ASSIGNMENT.md`. Stable shapes:
 
 - `POST /deals/import` → `ImportReport { imported, skipped_duplicate, invalid: [RowError] }`
-- `GET /deals` → paginated `{ items, total, page, page_size }` with filters city/state/sqft/rent/lease_type/search + sort (`rent_psf|size_sqft|created_at`, `asc|desc`)
+- `GET /deals` → paginated `{ items, total, page, page_size }` with filters city/state/sqft/rent/lease_type/search + sort (`rent_psf|size_sqft|created_at`, `asc|desc`). Each item includes `is_outlier: bool` (z-score >2 within the (city, state) partition, n≥5, stddev>0, computed after WHERE).
 - `GET /analytics/market-summary` → `{ deal_count, avg_rent_psf, median_rent_psf, lease_type_breakdown }` (median via SQL `percentile_cont`)
 - `GET /healthz` → `{status, db}`
+
+**Auth.** `/deals/*` and `/analytics/*` go through `require_api_key` (see `app/security.py`). When `settings.api_key` is empty or unset, the dep is a no-op (dev default). When set, every request must carry `X-API-Key`; mismatch → 401. `OPTIONS` preflight bypasses the check. `/healthz` stays public. Key comparison is `secrets.compare_digest` (constant time).
 
 ## Dedupe
 
@@ -83,9 +85,10 @@ stored as `deals.dedupe_hash` with a unique index. In-batch: first wins. Cross-b
 backend/
   app/
     main.py              # app factory, startup → init_db (loads schema.sql)
-    config.py            # Settings (pydantic-settings)
+    config.py            # Settings (pydantic-settings) — includes optional api_key
     db.py                # psycopg-pool ConnectionPool, get_db() dependency, init_db()
     enums.py             # LeaseType (shared by Pydantic + SQL enum name)
+    security.py          # require_api_key dependency — optional X-API-Key auth, OPTIONS exempt
     sql/
       schema.sql         # DDL: CREATE TYPE lease_type, CREATE TABLE tenants/properties/deals, indexes
       queries/           # one .py per domain: deals.py, analytics.py, import_.py — each holds SQL string constants

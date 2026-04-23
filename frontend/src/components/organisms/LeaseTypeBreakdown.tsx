@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react';
-import type { LeaseType, MarketSummary } from '../../types/deals';
+import { memo, type CSSProperties } from 'react';
+import { LEASE_TYPES, type LeaseType, type MarketSummary } from '../../types/deals';
 import styles from './LeaseTypeBreakdown.module.css';
 
 type Props = {
@@ -7,7 +7,6 @@ type Props = {
   total: number;
 };
 
-const ORDER: LeaseType[] = ['NNN', 'GROSS', 'MODIFIED', 'UNKNOWN'];
 const LABELS: Record<LeaseType, string> = {
   NNN: 'NNN',
   GROSS: 'Gross',
@@ -17,12 +16,12 @@ const LABELS: Record<LeaseType, string> = {
 
 const nf = new Intl.NumberFormat('en-US');
 
-export function LeaseTypeBreakdown({ breakdown, total }: Props) {
+function LeaseTypeBreakdownImpl({ breakdown, total }: Props) {
   return (
     <div className={styles.wrap}>
       <h2 className={styles.heading}>Lease type breakdown</h2>
       <ul className={styles.list}>
-        {ORDER.map((key) => {
+        {LEASE_TYPES.map((key) => {
           const count = breakdown[key];
           const pct = total > 0 ? (count / total) * 100 : 0;
           const fillStyle = { '--pct': `${pct}%` } as CSSProperties;
@@ -47,3 +46,5 @@ export function LeaseTypeBreakdown({ breakdown, total }: Props) {
     </div>
   );
 }
+
+export const LeaseTypeBreakdown = memo(LeaseTypeBreakdownImpl);

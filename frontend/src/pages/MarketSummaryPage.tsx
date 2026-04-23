@@ -6,10 +6,12 @@ import {
   CityStateForm,
   LeaseTypeBreakdown,
 } from '../components/organisms';
-import type {
-  LeaseType,
-  MarketSummary,
-  MarketSummaryParams,
+import { formatRent } from '../components/organisms/dealsFormat';
+import {
+  LEASE_TYPES,
+  type LeaseType,
+  type MarketSummary,
+  type MarketSummaryParams,
 } from '../types/deals';
 import styles from './MarketSummaryPage.module.css';
 
@@ -21,13 +23,6 @@ function formatCount(n: number): string {
   return countFormatter.format(n);
 }
 
-function formatRent(value: number | string | null): string {
-  if (value == null) return '—';
-  const n = typeof value === 'string' ? parseFloat(value) : value;
-  if (!Number.isFinite(n)) return '—';
-  return `$${n.toFixed(2)}`;
-}
-
 const LEASE_LABELS: Record<LeaseType, string> = {
   GROSS: 'Gross',
   MODIFIED: 'Modified',
@@ -36,8 +31,9 @@ const LEASE_LABELS: Record<LeaseType, string> = {
 };
 
 // Iteration order here is alphabetical so ties resolve to the first
-// alphabetical key — matches the spec's tie-break rule.
-const ALPHABETICAL_KEYS: LeaseType[] = ['GROSS', 'MODIFIED', 'NNN', 'UNKNOWN'];
+// alphabetical key — matches the spec's tie-break rule. Derived from LEASE_TYPES
+// so adding a new lease type updates tie-break automatically after re-sorting.
+const ALPHABETICAL_KEYS: readonly LeaseType[] = [...LEASE_TYPES].sort();
 
 function dominantLeaseType(
   breakdown: MarketSummary['lease_type_breakdown'],

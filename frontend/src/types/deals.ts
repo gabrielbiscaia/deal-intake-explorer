@@ -1,4 +1,9 @@
-export type LeaseType = 'NNN' | 'GROSS' | 'MODIFIED' | 'UNKNOWN';
+// Single source of truth for lease types. The `as const` tuple doubles as a
+// runtime enumerator and a type generator — add a value here and every consumer
+// (dropdowns, filters, breakdown iteration, URL validation) sees it.
+export const LEASE_TYPES = ['NNN', 'GROSS', 'MODIFIED', 'UNKNOWN'] as const;
+
+export type LeaseType = typeof LEASE_TYPES[number];
 
 export type Deal = {
   id: number;

@@ -1,4 +1,5 @@
-import type { KeyboardEvent } from 'react';
+import { memo, useCallback, type KeyboardEvent } from 'react';
+import { OutlierBadge } from '../atoms';
 import type { Deal, SortField } from '../../types/deals';
 import {
   formatCreatedAt,
@@ -28,15 +29,7 @@ const SORTABLE: Record<SortField, SortableColumn> = {
   created_at: { key: 'created_at', label: 'Created' },
 };
 
-export function DealsTable({ deals, sort, onSortChange, onRowClick }: Props) {
-  const handleRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, deal: Deal) => {
-    if (!onRowClick) return;
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onRowClick(deal);
-    }
-  };
-
+function DealsTableImpl({ deals, sort, onSortChange, onRowClick }: Props) {
   return (
     <div className={styles.wrap}>
       <table className={styles.table}>
@@ -68,44 +61,74 @@ export function DealsTable({ deals, sort, onSortChange, onRowClick }: Props) {
         </thead>
         <tbody>
           {deals.map((d) => (
-            <tr
-              key={d.id}
-              className={onRowClick ? styles.clickableRow : undefined}
-              tabIndex={onRowClick ? 0 : undefined}
-              role={onRowClick ? 'button' : undefined}
-              aria-label={onRowClick ? `Open details for ${d.tenant_name}` : undefined}
-              onClick={onRowClick ? () => onRowClick(d) : undefined}
-              onKeyDown={onRowClick ? (e) => handleRowKeyDown(e, d) : undefined}
-            >
-              <td>
-                <span className={styles.tenantCell}>
-                  {d.tenant_name}
-                  {d.is_outlier && (
-                    <span
-                      className={styles.outlierBadge}
-                      title="Rent is >2 standard deviations from the city/state average"
-                    >
-                      Outlier
-                    </span>
-                  )}
-                </span>
-              </td>
-              <td>{d.street}</td>
-              <td>{d.city}</td>
-              <td>{d.state}</td>
-              <td className={styles.numeric}>{formatSqft(d.size_sqft)}</td>
-              <td className={styles.numeric}>{formatRent(d.rent_psf)}</td>
-              <td>{d.lease_type}</td>
-              <td>{formatStartDate(d.start_date)}</td>
-              <td>{d.source}</td>
-              <td>{formatCreatedAt(d.created_at)}</td>
-            </tr>
+            <DealRow key={d.id} deal={d} onClick={onRowClick} />
           ))}
         </tbody>
       </table>
     </div>
   );
 }
+
+// Memoized: re-renders only when props change by reference. Stable handlers
+// from the parent (useCallback) make keystrokes elsewhere not churn the table.
+export const DealsTable = memo(DealsTableImpl);
+
+type RowProps = {
+  deal: Deal;
+  onClick?: (deal: Deal) => void;
+};
+
+function DealRowImpl({ deal, onClick }: RowProps) {
+  const handleClick = useCallback(() => {
+    onClick?.(deal);
+  }, [onClick, deal]);
+
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLTableRowElement>) => {
+      if (!onClick) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onClick(deal);
+      }
+    },
+    [onClick, deal],
+  );
+
+  const clickable = !!onClick;
+  return (
+    <tr
+      className={clickable ? styles.clickableRow : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      role={clickable ? 'button' : undefined}
+      aria-label={clickable ? `Open details for ${deal.tenant_name}` : undefined}
+      onClick={clickable ? handleClick : undefined}
+      onKeyDown={clickable ? handleKeyDown : undefined}
+    >
+      <td>
+        <span className={styles.tenantCell}>
+          {deal.tenant_name}
+          {deal.is_outlier && (
+            <OutlierBadge title="Rent is >2 standard deviations from the city/state average" />
+          )}
+        </span>
+      </td>
+      <td>{deal.street}</td>
+      <td>{deal.city}</td>
+      <td>{deal.state}</td>
+      <td className={styles.numeric}>{formatSqft(deal.size_sqft)}</td>
+      <td className={styles.numeric}>{formatRent(deal.rent_psf)}</td>
+      <td>{deal.lease_type}</td>
+      <td>{formatStartDate(deal.start_date)}</td>
+      <td>{deal.source}</td>
+      <td>{formatCreatedAt(deal.created_at)}</td>
+    </tr>
+  );
+}
+
+// Row-level memo: a row only re-renders when its own `deal` identity changes or
+// the `onClick` reference changes. Cheap per-row handlers stay stable across
+// unrelated parent re-renders.
+const DealRow = memo(DealRowImpl);
 
 type SortHeaderProps = {
   column: SortableColumn;

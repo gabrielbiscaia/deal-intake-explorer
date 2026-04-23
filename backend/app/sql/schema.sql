@@ -51,7 +51,3 @@ CREATE INDEX IF NOT EXISTS ix_deals_rent_psf    ON deals (rent_psf);
 CREATE INDEX IF NOT EXISTS ix_deals_lease_type  ON deals (lease_type);
 CREATE INDEX IF NOT EXISTS ix_deals_created_at  ON deals (created_at);
 
--- Helps the window sort for the `is_outlier` z-score in GET /deals. Partial index
--- because window math ignores NULL rent and we never filter on it.
-CREATE INDEX IF NOT EXISTS ix_deals_property_rent
-  ON deals (property_id, rent_psf) WHERE rent_psf IS NOT NULL;

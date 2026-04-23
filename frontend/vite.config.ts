@@ -5,8 +5,11 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Allow browser access from any host — dev only, needed for Docker-networked
-    // browser tools and generic tunnels. Production builds are unaffected.
-    allowedHosts: true,
+    // Dev server Host header check. Default is localhost-only; widen just enough
+    // for Docker-networked browser tooling. Opt in to `true` (any host) behind
+    // an env flag — keeps the default safe against DNS rebinding.
+    allowedHosts: process.env.VITE_ALLOW_ALL_HOSTS
+      ? true
+      : ['localhost', 'host.docker.internal'],
   },
 })

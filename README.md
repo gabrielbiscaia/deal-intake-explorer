@@ -68,10 +68,12 @@ TODO.md         phased execution plan + normalization rules
 - Bulk-import batching (currently 3 round-trips/row; `execute_values` + staged upserts for 10k+).
 - Fuzzy tenant/property dedupe (`pg_trgm` or embedding-based).
 - Address geocoding for canonical form + future map UI.
-- Static API-key auth.
-- Frontend: URL-synced filters, row-detail drawer, analytics charts.
+- Per-user auth (OAuth/JWT) to replace the static API key.
+- Frontend: analytics charts, column-picker, CSV export.
 
 Longer list lives in [backend/README.md](./backend/README.md).
+
+Already shipped (previously on this list): static API-key auth (opt-in via `API_KEY` env), anomaly flags on deals, URL-synced filters, row-detail drawer.
 
 ## Links
 

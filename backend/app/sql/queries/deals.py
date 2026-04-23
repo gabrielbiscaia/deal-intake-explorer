@@ -2,9 +2,14 @@ from psycopg.sql import SQL
 
 # `is_outlier` uses z-score on avg + stddev_samp within each (city, state) partition
 # with n>=5 and stddev>0 guards. Z>2 threshold. Simple, defensible; consistent with a
-# roughly normal rent distribution. Window functions evaluate AFTER the WHERE clause,
-# so outliers are computed relative to the filtered result — "outliers in what you're
-# seeing," which matches user intent better than a fixed snapshot.
+# roughly normal rent distribution.
+#
+# Design tradeoff: window functions evaluate AFTER WHERE but BEFORE LIMIT/OFFSET, so
+# cost scales with filtered-row count (not response size). A page-5 request against
+# 100k unfiltered rows still sorts all 100k to compute the partition stats. At
+# take-home scale (<100 rows) this is sub-millisecond; at production scale consider
+# a materialized snapshot refreshed on import, or a CTE that pre-aggregates stats
+# over the full dataset at the cost of the "outliers in what you're seeing" semantic.
 SELECT_DEALS_BASE = SQL("""
     SELECT d.id,
            t.name AS tenant_name,

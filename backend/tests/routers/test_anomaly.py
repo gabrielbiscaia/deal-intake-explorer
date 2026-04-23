@@ -65,6 +65,47 @@ def test_identical_rents_never_flag(client, db):
     assert all(i["is_outlier"] is False for i in items)
 
 
+def test_all_null_partition_never_flags(client, db):
+    """Every deal in the partition has rent_psf=NULL. COUNT(rent_psf) is 0 so
+    `count < 5` triggers; the `rent_psf IS NULL` guard is also redundantly true.
+    Both guards agreeing is by design — a regression removing either one would
+    still leave the other."""
+    for i in range(6):
+        seed_deal(
+            db, tenant=f"NR {i}", street=f"{i} NR St", city="Phoenix", state="AZ",
+            rent=None, start_date=f"2024-08-0{i + 1}",
+        )
+
+    r = client.get("/deals", params={"city": "Phoenix", "state": "AZ"})
+    items = r.json()["items"]
+    assert len(items) == 6
+    assert all(i["is_outlier"] is False for i in items)
+
+
+def test_mixed_null_count_below_threshold(client, db):
+    """Partition has 4 non-null + 2 null rents. `COUNT(rent_psf) OVER w` counts
+    only non-null values, so effective n=4 → below threshold → nothing flags,
+    even the deviant non-null value."""
+    for i, rent in enumerate([Decimal("30"), Decimal("31"), Decimal("29"), Decimal("32")]):
+        seed_deal(
+            db, tenant=f"MX {i}", street=f"{i} MX St", city="Seattle", state="WA",
+            rent=rent, start_date=f"2024-09-0{i + 1}",
+        )
+    seed_deal(
+        db, tenant="MX null 1", street="8 MX St", city="Seattle", state="WA",
+        rent=None, start_date="2024-09-05",
+    )
+    seed_deal(
+        db, tenant="MX null 2", street="9 MX St", city="Seattle", state="WA",
+        rent=None, start_date="2024-09-06",
+    )
+
+    r = client.get("/deals", params={"city": "Seattle", "state": "WA"})
+    items = r.json()["items"]
+    assert len(items) == 6
+    assert all(i["is_outlier"] is False for i in items)
+
+
 def test_null_rent_never_flags(client, db):
     """A row with rent_psf IS NULL is always False, regardless of partition stats."""
     for i, rent in enumerate(CLUSTER_RENTS):
@@ -111,3 +152,101 @@ def test_outlier_per_city_partition(client, db):
     assert _find(items, "M Outlier")["is_outlier"] is True
     for i in range(5):
         assert _find(items, f"N{i}")["is_outlier"] is False
+
+
+def test_partition_size_threshold_at_n5_and_n6(client, db):
+    """Pins both the count-guard threshold AND a statistical subtlety: at n=5
+    with one deviant value the max possible z-score is bounded by √(n-1) ≈ 2.0,
+    which never exceeds the `> 2` threshold — so even though `count < 5` passes,
+    an n=5 partition still can't flag. The first n where an outlier CAN flag is
+    6. Locks both edges: a future `< 5` → `<= 5` regression, AND a threshold
+    tightening (e.g. `> 2` → `>= 2`) that would spuriously flag n=5 partitions."""
+    # n=5: 4 tight-cluster rents + 1 deviant. Math: max z ≈ 2.0, not flagged.
+    for i, rent in enumerate([Decimal("30"), Decimal("31"), Decimal("30"), Decimal("32")]):
+        seed_deal(
+            db, tenant=f"C5_{i}", street=f"{i} C5 St", city="Boise", state="ID",
+            rent=rent, start_date=f"2024-06-0{i + 1}",
+        )
+    seed_deal(
+        db, tenant="Far5", street="9 Far5 St", city="Boise", state="ID",
+        rent=Decimal("200"), start_date="2024-06-09",
+    )
+
+    r = client.get("/deals", params={"city": "Boise", "state": "ID"})
+    items = r.json()["items"]
+    assert len(items) == 5
+    # At n=5 nothing flags even with an extreme deviant — statistical limit.
+    assert all(i["is_outlier"] is False for i in items)
+
+    # n=6 in a different city: same pattern can now flag.
+    for i, rent in enumerate(CLUSTER_RENTS):
+        seed_deal(
+            db, tenant=f"C6_{i}", street=f"{i} C6 St", city="Reno", state="NV",
+            rent=rent, start_date=f"2024-06-0{i + 1}",
+        )
+    seed_deal(
+        db, tenant="Far6", street="9 Far6 St", city="Reno", state="NV",
+        rent=Decimal("80"), start_date="2024-06-09",
+    )
+
+    r = client.get("/deals", params={"city": "Reno", "state": "NV"})
+    assert _find(r.json()["items"], "Far6")["is_outlier"] is True
+
+
+def test_window_evaluates_after_where_filter(client, db):
+    """Window functions evaluate after WHERE, so filters reshape the partition.
+    A row that's an outlier in the full dataset can stop being one when a filter
+    excludes the cluster it was compared against. Pins the documented design
+    choice in `sql/queries/deals.py`."""
+    for i, rent in enumerate(CLUSTER_RENTS):
+        seed_deal(
+            db, tenant=f"S{i}", street=f"{i} S St", city="Tampa", state="FL",
+            size=500, rent=rent, start_date=f"2024-07-0{i + 1}",
+        )
+    seed_deal(
+        db, tenant="Big", street="9 Big St", city="Tampa", state="FL",
+        size=5000, rent=Decimal("80"), start_date="2024-07-09",
+    )
+
+    # Without filter: full partition of 6 → Big is an outlier.
+    r = client.get("/deals", params={"city": "Tampa", "state": "FL"})
+    assert _find(r.json()["items"], "Big")["is_outlier"] is True
+
+    # With min_sqft=2000 the cluster is filtered out. Big sits alone in the
+    # partition (n=1 < 5) so it is NOT flagged.
+    r = client.get(
+        "/deals", params={"city": "Tampa", "state": "FL", "min_sqft": 2000},
+    )
+    items = r.json()["items"]
+    assert len(items) == 1
+    assert items[0]["tenant_name"] == "Big"
+    assert items[0]["is_outlier"] is False
+
+
+def test_api_key_enforced_on_post_import(client, monkeypatch):
+    """POST /deals/import must require the key when auth is enabled. Direct
+    coverage of mutating endpoints — GET-only tests could miss a regression
+    that moves /import off the guarded router."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "api_key", "test-secret")
+
+    # No header → 401.
+    r = client.post("/deals/import", json=[])
+    assert r.status_code == 401
+
+    # Correct header → 200 (empty batch is a valid no-op).
+    r = client.post(
+        "/deals/import", json=[], headers={"X-API-Key": "test-secret"},
+    )
+    assert r.status_code == 200
+
+
+def test_empty_api_key_disables_auth(client, monkeypatch):
+    """`API_KEY=` (empty string) is treated the same as unset — avoids surprise
+    401s under `docker-compose: API_KEY: ${API_KEY:-}` when no env is exported."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "api_key", "")
+    r = client.get("/deals")
+    assert r.status_code == 200

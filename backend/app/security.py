@@ -9,6 +9,7 @@ preflight, so requiring the key there would 401 before `CORSMiddleware` can
 respond. `CORSMiddleware` normally intercepts preflight before router deps
 fire, but the guard is belt-and-suspenders.
 """
+import secrets
 from typing import Annotated
 
 from fastapi import Header, HTTPException, Request, status
@@ -27,8 +28,12 @@ async def require_api_key(
     # when an env var is set but empty (e.g. docker-compose ${API_KEY:-}).
     if not expected:
         return
-    if not x_api_key or x_api_key != expected:
+    # Constant-time compare: plain `==` short-circuits on the first mismatching
+    # byte, leaking a prefix oracle via response-time differences.
+    if not x_api_key or not secrets.compare_digest(x_api_key, expected):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing API key",
+            # RFC 7235 says a 401 should advertise the expected auth scheme.
+            headers={"WWW-Authenticate": "ApiKey"},
         )
