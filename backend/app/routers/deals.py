@@ -1,10 +1,5 @@
-"""Deals router.
-
-Agent R fills in `GET /deals` (list with filters/sort/paginate).
-Agent I extends with `POST /deals/import`.
-The router object itself is stable and pre-registered in app.main — don't rename it.
-"""
-from typing import Any
+"""Deals router — GET /deals (list) and POST /deals/import (bulk ingest)."""
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 from psycopg import Connection
@@ -17,18 +12,15 @@ from app.services.import_deals import import_deals
 
 router = APIRouter(prefix="/deals", tags=["deals"])
 
+DbDep = Annotated[Connection, Depends(get_db)]
+FiltersDep = Annotated[DealFilters, Depends()]
+
 
 @router.get("", response_model=DealListOut)
-def list_deals_endpoint(
-    filters: DealFilters = Depends(),
-    db: Connection = Depends(get_db),
-):
+def list_deals_endpoint(filters: FiltersDep, db: DbDep) -> DealListOut:
     return list_deals(db, filters)
 
 
 @router.post("/import", response_model=ImportReport)
-def import_deals_endpoint(
-    raw_rows: list[dict[str, Any]],
-    db: Connection = Depends(get_db),
-):
+def import_deals_endpoint(raw_rows: list[dict[str, Any]], db: DbDep) -> ImportReport:
     return import_deals(db, raw_rows)
