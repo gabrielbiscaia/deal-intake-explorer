@@ -187,13 +187,17 @@ describe('request', () => {
   it('throws NetworkError when response body stream errors mid-read', async () => {
     // Simulate a connection reset after headers are flushed but before the body
     // finishes streaming. client.ts wraps response.text() in try/catch and
-    // surfaces a NetworkError with "Failed to read response body".
+    // surfaces a NetworkError with "Failed to read response body", preserving
+    // the original error as `cause` for debuggability.
+    const streamErr = new Error('stream reset')
     const resp = new Response('{}', { status: 200 })
-    vi.spyOn(resp, 'text').mockRejectedValueOnce(new Error('stream reset'))
+    vi.spyOn(resp, 'text').mockRejectedValueOnce(streamErr)
     vi.mocked(fetch).mockResolvedValueOnce(resp)
     await expect(request('/deals')).rejects.toSatisfy(
       (e: unknown) =>
-        e instanceof NetworkError && e.message.includes('Failed to read response body'),
+        e instanceof NetworkError &&
+        e.message.includes('Failed to read response body') &&
+        e.cause === streamErr,
     )
   })
 
