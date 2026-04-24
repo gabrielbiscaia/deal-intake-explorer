@@ -13,9 +13,12 @@ export default defineConfig({
       : ['localhost', 'host.docker.internal'],
   },
   test: {
-    // Co-located *.test.ts(x) files next to the source. Keeps the harness
-    // footprint small — no jsdom, no RTL, no global setup; current scope is
-    // pure-function unit tests at the API boundary.
+    // Co-located *.test.ts(x) files next to the source. Default environment
+    // is Node (pure-function tests at the API boundary and wire layer).
+    // Tests that need DOM APIs (e.g. renderHook, window.setTimeout) opt in
+    // via `// @vitest-environment jsdom` at the top of the file. The jsdom
+    // and @testing-library/react dev-deps are installed but not global, so
+    // the harness stays lean for the majority of tests that don't need them.
     include: ['src/**/*.test.{ts,tsx}'],
   },
 })
