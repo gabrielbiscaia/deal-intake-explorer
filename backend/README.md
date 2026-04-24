@@ -2,8 +2,6 @@
 
 Python service that ingests messy commercial real-estate deal JSON, normalizes it, and exposes a small API. The frontend (separate) consumes this backend.
 
-Spec lives in the root [`ASSIGNMENT.md`](../ASSIGNMENT.md).
-
 ---
 
 ## Setup

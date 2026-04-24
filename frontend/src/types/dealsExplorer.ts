@@ -1,4 +1,4 @@
-import type { LeaseType, SortField, SortOrder } from '../../types/deals';
+import type { LeaseType, SortField, SortOrder } from '@/types/deals';
 
 export type Filters = {
   city: string;

@@ -16,8 +16,8 @@ import {
   formatRent,
   formatSqft,
   formatStartDate,
-} from './dealsFormat';
-import type { SortState } from './dealsExplorer.types';
+} from '@/lib/dealsFormat';
+import type { SortState } from '@/types/dealsExplorer';
 
 type Props = {
   deals: Deal[];

@@ -1,4 +1,4 @@
-import type { LocationsByState } from '../../types/deals';
+import type { LocationsByState } from '@/types/deals';
 
 /**
  * True when the selected city should be cleared as a result of a state

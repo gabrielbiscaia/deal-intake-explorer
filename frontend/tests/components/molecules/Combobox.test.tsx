@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { Combobox } from './Combobox';
+import { Combobox } from '@/components/molecules/Combobox';
 
 // Explicit cleanup per test — vitest isn't configured with globals:true, so
 // RTL's automatic cleanup hook isn't wired in. Without this, every render()

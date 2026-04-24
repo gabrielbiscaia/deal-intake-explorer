@@ -12,7 +12,7 @@ import {
 import { FormField } from '../molecules';
 import { LEASE_TYPES, type LeaseType } from '../../types/deals';
 import { toastValidationError } from '@/lib/toast';
-import type { Filters } from './dealsExplorer.types';
+import type { Filters } from '@/types/dealsExplorer';
 
 type Props = {
   value: Filters;

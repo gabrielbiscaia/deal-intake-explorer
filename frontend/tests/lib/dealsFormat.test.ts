@@ -5,7 +5,7 @@ import {
   formatRent,
   formatStartDate,
   formatCreatedAt,
-} from './dealsFormat'
+} from '@/lib/dealsFormat'
 
 describe('formatSqft', () => {
   it('returns the empty glyph for null', () => {

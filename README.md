@@ -1,6 +1,6 @@
 # Deal Intake & Explorer
 
-Imports messy commercial real-estate JSON, normalizes it into a 3-table Postgres schema, and exposes a small API + 3-page React UI for importing, filtering, and summarizing deals. Assignment spec: [ASSIGNMENT.md](./ASSIGNMENT.md). Execution roadmap: [TODO.md](./TODO.md).
+Imports messy commercial real-estate JSON, normalizes it into a 3-table Postgres schema, and exposes a small API + 3-page React UI for importing, filtering, and summarizing deals.
 
 ## Quick start
 
@@ -49,8 +49,6 @@ frontend/       React 19 + Vite + Tailwind v4 + shadcn/ui + Sonner
 docker-compose.yml
 Makefile        up | down | logs | seed | test | lint
 raw_deals.json  18 intentionally messy seed records
-ASSIGNMENT.md   original take-home spec
-TODO.md         phased execution plan + normalization rules
 ```
 
 ## Key tradeoffs
@@ -74,9 +72,3 @@ TODO.md         phased execution plan + normalization rules
 Longer list lives in [backend/README.md](./backend/README.md).
 
 Already shipped (previously on this list): static API-key auth (opt-in via `API_KEY` env), anomaly flags on deals, URL-synced filters, row-detail drawer.
-
-## Links
-
-- [ASSIGNMENT.md](./ASSIGNMENT.md)
-- [TODO.md](./TODO.md)
-- [backend/README.md](./backend/README.md)

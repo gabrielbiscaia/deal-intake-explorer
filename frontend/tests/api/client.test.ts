@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { buildQuery, ApiError, NetworkError, request } from './client'
+import { buildQuery, ApiError, NetworkError, request } from '@/api/client'
 
 // ---------------------------------------------------------------------------
 // buildQuery

@@ -3,19 +3,19 @@ import {
   IMPORT_REPORT_FIXTURE,
   RAW_DEALS_PAGE_FIXTURE,
   RAW_DEALS_PAGE_ALL_DECIMAL_FIXTURE,
-} from './__fixtures__/wireShapes'
+} from '../__fixtures__/wireShapes'
 
 // vi.mock is hoisted above all imports — the factory must therefore be inline,
 // not imported from a helper. The pattern is duplicated across deals.test.ts
 // and analytics.test.ts because vitest's hoisting model forbids factoring it
 // out into a shared helper file.
-vi.mock('./client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./client')>()
+vi.mock('@/api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/client')>()
   return { ...actual, request: vi.fn() }
 })
 
-import { importDeals, listDeals } from './deals'
-import { request, ApiError } from './client'
+import { importDeals, listDeals } from '@/api/deals'
+import { request, ApiError } from '@/api/client'
 
 const mockRequest = vi.mocked(request)
 

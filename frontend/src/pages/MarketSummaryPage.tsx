@@ -8,7 +8,7 @@ import {
   CityStateForm,
   LeaseTypeBreakdown,
 } from '../components/organisms';
-import { EMPTY_GLYPH, formatRent } from '../components/organisms/dealsFormat';
+import { EMPTY_GLYPH, formatRent } from '@/lib/dealsFormat';
 import { Button } from '@/components/ui/button';
 import {
   LEASE_TYPES,
