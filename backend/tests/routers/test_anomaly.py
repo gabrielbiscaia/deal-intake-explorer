@@ -19,7 +19,6 @@ def _find(items, tenant: str) -> dict:
 
 def test_outlier_flagged_among_tight_cluster(client, db):
     """5 clustered rents + 1 far-off value → the far-off value is flagged."""
-    # Tight cluster around $30 in Miami, FL (5 rows) + one outlier at $80.
     for i, rent in enumerate(CLUSTER_RENTS):
         seed_deal(
             db, tenant=f"Cluster {i}", street=f"{i} Main St", city="Miami", state="FL",
@@ -150,7 +149,6 @@ def test_null_rent_never_flags(client, db):
 
 def test_outlier_per_city_partition(client, db):
     """A rent that's an outlier in one city must not falsely flag rows in another."""
-    # Miami: tight cluster around $30 + one at $80 → $80 is outlier.
     for i, rent in enumerate(CLUSTER_RENTS):
         seed_deal(
             db, tenant=f"M{i}", street=f"{i} M St", city="Miami", state="FL",
@@ -161,7 +159,7 @@ def test_outlier_per_city_partition(client, db):
         rent=Decimal("80"), start_date="2024-04-10",
     )
 
-    # New York: cluster around $80 (would be an outlier in Miami, but here it's the norm).
+    # $80 is the norm in NY but would be an outlier if compared against the Miami partition.
     ny_rents = [Decimal(r) for r in ("80", "81", "79", "82", "78")]
     for i, rent in enumerate(ny_rents):
         seed_deal(
@@ -198,10 +196,8 @@ def test_partition_size_threshold_at_n5_and_n6(client, db):
     r = client.get("/deals", params={"city": "Boise", "state": "ID"})
     items = r.json()["items"]
     assert len(items) == 5
-    # At n=5 nothing flags even with an extreme deviant — statistical limit.
     assert all(i["is_outlier"] is False for i in items)
 
-    # n=6 in a different city: same pattern can now flag.
     for i, rent in enumerate(CLUSTER_RENTS):
         seed_deal(
             db, tenant=f"C6_{i}", street=f"{i} C6 St", city="Reno", state="NV",
@@ -232,7 +228,6 @@ def test_window_composes_with_sort_and_filters(client, db):
         size=5000, rent=Decimal("80"), start_date="2024-10-09",
     )
 
-    # Filter + non-default sort + pagination — every clause exercised.
     r = client.get(
         "/deals",
         params={
@@ -248,10 +243,8 @@ def test_window_composes_with_sort_and_filters(client, db):
     assert r.status_code == 200
     items = r.json()["items"]
     assert len(items) == 6
-    # Rents should be sorted ascending.
     rents = [float(i["rent_psf"]) for i in items]
     assert rents == sorted(rents)
-    # The outlier should still be flagged despite the non-default sort.
     assert _find(items, "WOut")["is_outlier"] is True
 
 
@@ -270,12 +263,10 @@ def test_window_evaluates_after_where_filter(client, db):
         size=5000, rent=Decimal("80"), start_date="2024-07-09",
     )
 
-    # Without filter: full partition of 6 → Big is an outlier.
     r = client.get("/deals", params={"city": "Tampa", "state": "FL"})
     assert _find(r.json()["items"], "Big")["is_outlier"] is True
 
-    # With min_sqft=2000 the cluster is filtered out. Big sits alone in the
-    # partition (n=1 < 5) so it is NOT flagged.
+    # min_sqft filters the cluster out → Big sits alone (n=1 < 5) → not flagged.
     r = client.get(
         "/deals", params={"city": "Tampa", "state": "FL", "min_sqft": 2000},
     )
@@ -293,11 +284,10 @@ def test_api_key_enforced_on_post_import(client, monkeypatch):
 
     monkeypatch.setattr(settings, "api_key", "test-secret")
 
-    # No header → 401.
     r = client.post("/deals/import", json=[])
     assert r.status_code == 401
 
-    # Correct header → 200 (empty batch is a valid no-op).
+    # Empty batch is a valid no-op — auth still required.
     r = client.post(
         "/deals/import", json=[], headers={"X-API-Key": "test-secret"},
     )

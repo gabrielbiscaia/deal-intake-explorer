@@ -1,9 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { buildQuery, ApiError, NetworkError, request } from '@/api/client'
 
-// ---------------------------------------------------------------------------
-// buildQuery
-// ---------------------------------------------------------------------------
 describe('buildQuery', () => {
   it('returns empty string for empty object', () => {
     expect(buildQuery({})).toBe('')
@@ -68,9 +65,6 @@ describe('buildQuery', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// ApiError
-// ---------------------------------------------------------------------------
 describe('ApiError', () => {
   it('is an instance of Error', () => {
     expect(new ApiError(404, 'Not found', null)).toBeInstanceOf(Error)
@@ -98,9 +92,6 @@ describe('ApiError', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// NetworkError
-// ---------------------------------------------------------------------------
 describe('NetworkError', () => {
   it('is an instance of Error', () => {
     expect(new NetworkError('Timeout')).toBeInstanceOf(Error)
@@ -124,9 +115,6 @@ describe('NetworkError', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// request
-// ---------------------------------------------------------------------------
 describe('request', () => {
   function mockFetch(body: unknown, status = 200) {
     vi.mocked(fetch).mockResolvedValueOnce(

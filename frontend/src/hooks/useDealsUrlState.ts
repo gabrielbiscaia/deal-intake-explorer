@@ -128,8 +128,6 @@ export function useDealsUrlState(): DealsUrlState {
   };
 }
 
-// --- Pure helpers ---
-
 function buildParams(
   filters: Filters,
   sort: SortState,

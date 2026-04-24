@@ -185,9 +185,6 @@ def test_search_percent_not_wildcard(client, db):
     assert page["items"][0]["tenant_name"] == "Tenant%Percent"
 
 
-# -------- GET /deals/locations -----------------------------------------------
-
-
 def test_locations_empty_db_returns_empty_states(client, db):
     """Empty property table → states is {} (not null). Keeps the frontend's
     Combobox empty-state branch simple — always iterate a dict, never a None."""

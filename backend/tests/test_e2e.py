@@ -16,21 +16,18 @@ def test_import_then_list_then_analytics(client: TestClient):
     """Import 2 deals; verify /deals returns both; verify /analytics agrees."""
     batch = raw_deal_batch_chicago()
 
-    # 1. Import
     report = client.post("/deals/import", json=batch).json()
     assert report["imported"] == 2
     assert report["skipped_duplicate"] == 0
     assert report["invalid"] == []
 
-    # 2. List filtered by city/state
     page = client.get("/deals", params={"city": "Chicago", "state": "IL"}).json()
     assert page["total"] == 2
     tenants = {d["tenant_name"] for d in page["items"]}
     assert "E2E Alpha" in tenants
     assert "E2E Beta" in tenants
 
-    # 3. Analytics agrees — pull the expected avg from the seed module so the
-    # assertion stays in sync with the batch data.
+    # Expected avg comes from the seed module so data and arithmetic drift together.
     summary = client.get(
         "/analytics/market-summary", params={"city": "Chicago", "state": "IL"}
     ).json()
