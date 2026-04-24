@@ -1,36 +1,23 @@
-"""End-to-end: import batch → GET /deals → GET /analytics in one test."""
+"""End-to-end: import batch → GET /deals → GET /analytics in one test.
+
+Isolation note: each test uses the `client` fixture from conftest.py, which
+wires FastAPI's db dependency to a per-test transaction with force_rollback.
+Hardcoded tenant names ("E2E Alpha", "E2E Beta") are safe because the
+transaction rolls back between tests. If this file is ever refactored to use
+a session-scoped fixture, the tenant names must become per-test-unique to
+avoid dedupe_hash collisions.
+"""
 from fastapi.testclient import TestClient
 
-
-def _batch():
-    return [
-        {
-            "tenant": "E2E Alpha",
-            "address": "100 Main St, Chicago, IL 60601",
-            "size": "5,000",
-            "rent": "$40/SF",
-            "lease_type": "gross",
-            "start_date": "2024-03-01",
-            "term_months": 36,
-            "source": "e2e",
-        },
-        {
-            "tenant": "E2E Beta",
-            "address": "200 Lake Shore Dr, Chicago, IL 60614",
-            "size": 8000,
-            "rent": "48000/mo",
-            "lease_type": "NNN",
-            "start_date": "2024-06-01",
-            "term_months": 60,
-            "source": "e2e",
-        },
-    ]
+from tests.seeds import chicago_expected_avg_psf, raw_deal_batch_chicago
 
 
 def test_import_then_list_then_analytics(client: TestClient):
     """Import 2 deals; verify /deals returns both; verify /analytics agrees."""
+    batch = raw_deal_batch_chicago()
+
     # 1. Import
-    report = client.post("/deals/import", json=_batch()).json()
+    report = client.post("/deals/import", json=batch).json()
     assert report["imported"] == 2
     assert report["skipped_duplicate"] == 0
     assert report["invalid"] == []
@@ -42,24 +29,20 @@ def test_import_then_list_then_analytics(client: TestClient):
     assert "E2E Alpha" in tenants
     assert "E2E Beta" in tenants
 
-    # 3. Analytics agrees — derive expected avg from the batch so the assertion
-    # survives mechanical changes to _batch() values.
-    alpha_psf = 40.0                       # "$40/SF" raw
-    beta_psf = (48000 * 12) / 8000         # "48000/mo" @ 8000 sqft → annualize / size
-    expected_avg = (alpha_psf + beta_psf) / 2
-
+    # 3. Analytics agrees — pull the expected avg from the seed module so the
+    # assertion stays in sync with the batch data.
     summary = client.get(
         "/analytics/market-summary", params={"city": "Chicago", "state": "IL"}
     ).json()
     assert summary["deal_count"] == 2
-    assert abs(float(summary["avg_rent_psf"]) - expected_avg) < 0.01
+    assert abs(float(summary["avg_rent_psf"]) - chicago_expected_avg_psf()) < 0.01
     assert summary["lease_type_breakdown"]["GROSS"] == 1
     assert summary["lease_type_breakdown"]["NNN"] == 1
 
 
 def test_reimport_same_batch_produces_zero_imported(client: TestClient):
     """Cross-batch dedup: same data imported twice gives 0 imported on second call."""
-    batch = _batch()
+    batch = raw_deal_batch_chicago()
     first = client.post("/deals/import", json=batch).json()
     assert first["imported"] == 2
 
@@ -70,7 +53,7 @@ def test_reimport_same_batch_produces_zero_imported(client: TestClient):
 
 def test_list_after_import_respects_sqft_filter(client: TestClient):
     """Import 2 deals; list with min_sqft that matches only the larger one."""
-    client.post("/deals/import", json=_batch())
+    client.post("/deals/import", json=raw_deal_batch_chicago())
 
     page = client.get(
         "/deals", params={"city": "Chicago", "state": "IL", "min_sqft": 6000}
