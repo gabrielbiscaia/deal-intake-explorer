@@ -6,7 +6,7 @@ import {
   type Filters,
   type PageSize,
   type SortState,
-} from '../components/organisms';
+} from '@/types/dealsExplorer';
 import { useDebounced } from './useDebounced';
 import {
   LEASE_TYPES,

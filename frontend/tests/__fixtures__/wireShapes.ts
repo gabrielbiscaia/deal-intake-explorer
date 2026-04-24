@@ -6,7 +6,7 @@
  * `number` by default), a single edit propagates to every API-layer test —
  * mirrors the backend's `tests/seeds.py` pattern.
  */
-import type { ImportReport } from '../../types/deals'
+import type { ImportReport } from '@/types/deals'
 
 export const IMPORT_REPORT_FIXTURE: ImportReport = {
   imported: 14,

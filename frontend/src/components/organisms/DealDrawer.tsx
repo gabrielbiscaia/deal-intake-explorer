@@ -14,7 +14,7 @@ import {
   formatRent,
   formatSqft,
   formatStartDate,
-} from './dealsFormat';
+} from '@/lib/dealsFormat';
 
 type Props = {
   deal: Deal | null;

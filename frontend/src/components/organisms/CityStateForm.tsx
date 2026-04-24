@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Combobox, FormField } from '../molecules';
 import { toastValidationError } from '@/lib/toast';
 import type { LocationsByState, MarketSummaryParams } from '../../types/deals';
-import { shouldClearCityOnStateChange } from './cityStateForm.logic';
+import { shouldClearCityOnStateChange } from '@/lib/cityStateForm';
 
 type Props = {
   onSubmit: (params: MarketSummaryParams) => void;

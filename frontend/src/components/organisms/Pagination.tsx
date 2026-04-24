@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { FormField } from '../molecules';
-import { PAGE_SIZES, type PageSize } from './dealsExplorer.types';
+import { PAGE_SIZES, type PageSize } from '@/types/dealsExplorer';
 
 type Props = {
   page: number;

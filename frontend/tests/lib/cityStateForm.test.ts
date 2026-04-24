@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { shouldClearCityOnStateChange } from './cityStateForm.logic';
-import type { LocationsByState } from '../../types/deals';
+import { shouldClearCityOnStateChange } from '@/lib/cityStateForm';
+import type { LocationsByState } from '@/types/deals';
 
 const LOCATIONS: LocationsByState = {
   CA: ['Oakland', 'San Francisco'],

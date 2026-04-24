@@ -2,20 +2,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
   RAW_MARKET_SUMMARY_FIXTURE,
   NULL_MARKET_SUMMARY_FIXTURE,
-} from './__fixtures__/wireShapes'
-import type { MarketSummary } from '../types/deals'
+} from '../__fixtures__/wireShapes'
+import type { MarketSummary } from '@/types/deals'
 
 // vi.mock is hoisted above all imports — the factory must therefore be inline,
 // not imported from a helper. The pattern is duplicated across deals.test.ts
 // and analytics.test.ts because vitest's hoisting model forbids factoring it
 // out into a shared helper file.
-vi.mock('./client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./client')>()
+vi.mock('@/api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/client')>()
   return { ...actual, request: vi.fn() }
 })
 
-import { getMarketSummary } from './analytics'
-import { request, ApiError } from './client'
+import { getMarketSummary } from '@/api/analytics'
+import { request, ApiError } from '@/api/client'
 
 const mockRequest = vi.mocked(request)
 

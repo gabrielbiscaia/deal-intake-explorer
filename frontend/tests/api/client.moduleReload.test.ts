@@ -25,7 +25,7 @@ describe('request — X-API-Key header', () => {
   it('sends X-API-Key when VITE_API_KEY is set at module load', async () => {
     vi.stubEnv('VITE_API_KEY', 'top-secret')
     vi.resetModules()
-    const { request } = await import('./client')
+    const { request } = await import('@/api/client')
     await request('/deals')
     const [, init] = vi.mocked(fetch).mock.calls[0]
     const headers = (init?.headers ?? {}) as Record<string, string>
@@ -35,7 +35,7 @@ describe('request — X-API-Key header', () => {
   it('does NOT send X-API-Key when VITE_API_KEY is empty or unset', async () => {
     vi.stubEnv('VITE_API_KEY', '')
     vi.resetModules()
-    const { request } = await import('./client')
+    const { request } = await import('@/api/client')
     await request('/deals')
     const [, init] = vi.mocked(fetch).mock.calls[0]
     const headers = (init?.headers ?? {}) as Record<string, string>
@@ -58,7 +58,7 @@ describe('request — VITE_API_BASE_URL trailing slash normalization', () => {
   it('strips a trailing slash from VITE_API_BASE_URL (no doubled slash in the URL)', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.example.com/')
     vi.resetModules()
-    const { request } = await import('./client')
+    const { request } = await import('@/api/client')
     await request('/deals')
     const [url] = vi.mocked(fetch).mock.calls[0]
     expect(url).toBe('http://api.example.com/deals')
@@ -67,7 +67,7 @@ describe('request — VITE_API_BASE_URL trailing slash normalization', () => {
   it('preserves a URL with no trailing slash as-is', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.example.com')
     vi.resetModules()
-    const { request } = await import('./client')
+    const { request } = await import('@/api/client')
     await request('/deals')
     const [url] = vi.mocked(fetch).mock.calls[0]
     expect(url).toBe('http://api.example.com/deals')
@@ -80,7 +80,7 @@ describe('request — VITE_API_BASE_URL trailing slash normalization', () => {
     // The fallback applies when the env var is genuinely absent at build time.
     vi.stubEnv('VITE_API_BASE_URL', '')
     vi.resetModules()
-    const { request } = await import('./client')
+    const { request } = await import('@/api/client')
     await request('/deals')
     const [url] = vi.mocked(fetch).mock.calls[0]
     expect(url).toBe('/deals')

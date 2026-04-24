@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { coerceDecimal } from './coerce';
+import { coerceDecimal } from '@/api/coerce';
 
 describe('coerceDecimal', () => {
   it('passes through finite numbers unchanged', () => {
