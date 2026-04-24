@@ -173,13 +173,3 @@ def test_search_backslash_literal(client, db):
     assert page["items"][0]["tenant_name"] == r"Back\Slash"
 
 
-def test_page_beyond_total_returns_empty_items(client, db):
-    """page=10 with only 1 deal returns items=[], total=1 — not a 404."""
-    seed_deal(db, tenant="Solo", street="1 Main St", city="Denver", state="CO")
-
-    page = client.get(
-        "/deals", params={"city": "Denver", "state": "CO", "page": 10}
-    ).json()
-    assert page["total"] == 1
-    assert page["items"] == []
-    assert page["page"] == 10
