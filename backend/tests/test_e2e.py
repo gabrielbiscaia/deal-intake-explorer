@@ -42,12 +42,17 @@ def test_import_then_list_then_analytics(client: TestClient):
     assert "E2E Alpha" in tenants
     assert "E2E Beta" in tenants
 
-    # 3. Analytics agrees — avg of $40/SF and $72/SF (48000/mo × 12 / 8000) = $56/SF
+    # 3. Analytics agrees — derive expected avg from the batch so the assertion
+    # survives mechanical changes to _batch() values.
+    alpha_psf = 40.0                       # "$40/SF" raw
+    beta_psf = (48000 * 12) / 8000         # "48000/mo" @ 8000 sqft → annualize / size
+    expected_avg = (alpha_psf + beta_psf) / 2
+
     summary = client.get(
         "/analytics/market-summary", params={"city": "Chicago", "state": "IL"}
     ).json()
     assert summary["deal_count"] == 2
-    assert abs(float(summary["avg_rent_psf"]) - 56.0) < 0.01
+    assert abs(float(summary["avg_rent_psf"]) - expected_avg) < 0.01
     assert summary["lease_type_breakdown"]["GROSS"] == 1
     assert summary["lease_type_breakdown"]["NNN"] == 1
 

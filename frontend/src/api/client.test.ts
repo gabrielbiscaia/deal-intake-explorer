@@ -184,6 +184,19 @@ describe('request', () => {
     await expect(request('/deals')).rejects.toBeInstanceOf(NetworkError)
   })
 
+  it('throws NetworkError when response body stream errors mid-read', async () => {
+    // Simulate a connection reset after headers are flushed but before the body
+    // finishes streaming. client.ts wraps response.text() in try/catch and
+    // surfaces a NetworkError with "Failed to read response body".
+    const resp = new Response('{}', { status: 200 })
+    vi.spyOn(resp, 'text').mockRejectedValueOnce(new Error('stream reset'))
+    vi.mocked(fetch).mockResolvedValueOnce(resp)
+    await expect(request('/deals')).rejects.toSatisfy(
+      (e: unknown) =>
+        e instanceof NetworkError && e.message.includes('Failed to read response body'),
+    )
+  })
+
   it('sends Accept: application/json on every request', async () => {
     mockFetch({})
     await request('/healthz')
@@ -216,5 +229,42 @@ describe('request', () => {
   it('returns raw string when response is not valid JSON', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response('plain text', { status: 200 }))
     expect(await request<string>('/healthz')).toBe('plain text')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// X-API-Key header (isolated — apiKey is a module-level const, so we need a
+// fresh module load per env-var configuration).
+// ---------------------------------------------------------------------------
+describe('request — X-API-Key header', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 200 }))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it('sends X-API-Key when VITE_API_KEY is set at module load', async () => {
+    vi.stubEnv('VITE_API_KEY', 'top-secret')
+    vi.resetModules()
+    const { request: freshRequest } = await import('./client')
+    await freshRequest('/deals')
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers['X-API-Key']).toBe('top-secret')
+  })
+
+  it('does NOT send X-API-Key when VITE_API_KEY is empty or unset', async () => {
+    vi.stubEnv('VITE_API_KEY', '')
+    vi.resetModules()
+    const { request: freshRequest } = await import('./client')
+    await freshRequest('/deals')
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers['X-API-Key']).toBeUndefined()
   })
 })

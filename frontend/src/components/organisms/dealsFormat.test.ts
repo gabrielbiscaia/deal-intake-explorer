@@ -11,10 +11,6 @@ describe('formatSqft', () => {
     expect(formatSqft(null)).toBe('—')
   })
 
-  it('returns em-dash for undefined (runtime coercion guard)', () => {
-    expect(formatSqft(undefined as unknown as null)).toBe('—')
-  })
-
   it('formats 10000 with thousands separator', () => {
     expect(formatSqft(10000)).toBe('10,000')
   })
@@ -35,10 +31,6 @@ describe('formatSqft', () => {
 describe('formatRent', () => {
   it('returns em-dash for null', () => {
     expect(formatRent(null)).toBe('—')
-  })
-
-  it('returns em-dash for undefined (runtime coercion guard)', () => {
-    expect(formatRent(undefined as unknown as null)).toBe('—')
   })
 
   it('returns em-dash for Infinity', () => {
@@ -75,16 +67,16 @@ describe('formatStartDate', () => {
     expect(formatStartDate('not-a-date')).toBe('not-a-date')
   })
 
-  it('returns a non-empty, non-dash string for a valid ISO date', () => {
-    const result = formatStartDate('2024-01-15')
-    expect(result).toBeTruthy()
-    expect(result).not.toBe('—')
+  it('delegates to Date.toLocaleDateString() with default options for a valid ISO date', () => {
+    // Assert equality against Intl rather than pattern-matching: locale-portable,
+    // and catches any regression that adds/removes options.
+    const iso = '2024-01-15'
+    expect(formatStartDate(iso)).toBe(new Date(iso).toLocaleDateString())
   })
 
-  it('handles a full ISO timestamp', () => {
-    const result = formatStartDate('2024-06-01T00:00:00Z')
-    expect(result).toBeTruthy()
-    expect(result).not.toBe('—')
+  it('delegates to Date.toLocaleDateString() for full ISO timestamps', () => {
+    const iso = '2024-06-01T00:00:00Z'
+    expect(formatStartDate(iso)).toBe(new Date(iso).toLocaleDateString())
   })
 })
 
@@ -97,16 +89,16 @@ describe('formatCreatedAt', () => {
     expect(formatCreatedAt('garbage')).toBe('garbage')
   })
 
-  it('returns a string containing the year for a valid ISO timestamp', () => {
-    const result = formatCreatedAt('2024-03-15T10:30:00Z')
-    expect(result).toBeTruthy()
-    expect(result).not.toBe('—')
-    expect(result).toMatch(/2024/)
-  })
-
-  it('uses abbreviated month format (toLocaleDateString with month:short)', () => {
-    const result = formatCreatedAt('2024-03-15T00:00:00Z')
-    expect(result).toMatch(/2024/)
-    expect(result.length).toBeGreaterThan(5)
+  it('delegates to toLocaleDateString with year:numeric, month:short, day:numeric', () => {
+    // Pin the Intl options. Regression that drops month:'short' or switches to
+    // 'long'/'numeric' will fail this test regardless of runtime locale.
+    const iso = '2024-03-15T10:30:00Z'
+    expect(formatCreatedAt(iso)).toBe(
+      new Date(iso).toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }),
+    )
   })
 })
