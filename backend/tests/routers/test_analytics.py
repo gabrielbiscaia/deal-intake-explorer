@@ -106,7 +106,7 @@ def test_market_summary_decimals_quantized_to_2dp(client, db):
 
 
 def test_market_summary_sqft_bounds_filter(client, db):
-    """min_sqft eliminates Miami's 1000-sqft rows — deal_count drops to 0."""
+    """min_sqft eliminates Miami's 1000-sqft rows — all aggregates collapse to zero."""
     _seed_miami_and_austin(db)
     r = client.get(
         "/analytics/market-summary",
@@ -115,6 +115,8 @@ def test_market_summary_sqft_bounds_filter(client, db):
     body = r.json()
     assert body["deal_count"] == 0
     assert body["avg_rent_psf"] is None
+    assert body["median_rent_psf"] is None
+    assert all(v == 0 for v in body["lease_type_breakdown"].values())
 
 
 def test_market_summary_state_length_validation(client):
@@ -132,18 +134,3 @@ def test_market_summary_negative_sqft_validation(client):
     assert r.status_code == 422
 
 
-def test_sqft_filter_removes_all_deals_returns_zeros(client, db):
-    """min_sqft larger than every seeded deal returns count=0 and null rents."""
-    seed_deal(
-        db, tenant="Tiny Office", street="1 Phoenix Blvd", city="Phoenix",
-        state="AZ", size=500, rent=Decimal("30.00"),
-    )
-
-    summary = client.get(
-        "/analytics/market-summary",
-        params={"city": "Phoenix", "state": "AZ", "min_sqft": 100_000},
-    ).json()
-    assert summary["deal_count"] == 0
-    assert summary["avg_rent_psf"] is None
-    assert summary["median_rent_psf"] is None
-    assert all(v == 0 for v in summary["lease_type_breakdown"].values())
