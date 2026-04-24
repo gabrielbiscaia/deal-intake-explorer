@@ -6,7 +6,7 @@ import {
   CityStateForm,
   LeaseTypeBreakdown,
 } from '../components/organisms';
-import { formatRent } from '../components/organisms/dealsFormat';
+import { EMPTY_GLYPH, formatRent } from '../components/organisms/dealsFormat';
 import {
   LEASE_TYPES,
   type LeaseType,
@@ -124,7 +124,7 @@ function Results({ data, params }: ResultsProps) {
   }
 
   const dominant = dominantLeaseType(data.lease_type_breakdown);
-  const dominantValue = dominant ? LEASE_LABELS[dominant.key] : '—';
+  const dominantValue = dominant ? LEASE_LABELS[dominant.key] : EMPTY_GLYPH;
   const dominantHint = dominant
     ? `${formatCount(dominant.count)} deal${dominant.count === 1 ? '' : 's'}`
     : undefined;
