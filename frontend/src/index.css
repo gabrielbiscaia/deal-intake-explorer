@@ -1,150 +1,148 @@
+@import "tailwindcss";
+
+/*
+ * Dark mode follows the user's OS preference (no class toggle).
+ * The custom variant lets shadcn primitives' built-in `dark:` utilities
+ * resolve against the same prefers-color-scheme query that flips the
+ * CSS variables below.
+ */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
 :root {
-  /* Palette (light) */
-  --color-bg: #f7f8fa;
-  --color-surface: #ffffff;
-  --color-surface-hover: #f2f3f6;
-  --color-border: #e4e6ea;
-  --color-border-strong: #c9ccd1;
-  --color-text: #2f3238;
-  --color-text-strong: #0f1115;
-  --color-text-muted: #6b7078;
-  --color-accent: #3a5bd9;
-  --color-accent-hover: #2f4bb8;
-  --color-accent-bg: rgba(58, 91, 217, 0.08);
-  --color-accent-contrast: #ffffff;
-  --color-danger-fg: #7a1f1f;
-  --color-danger-bg: #fdeceb;
-  --color-danger-border: #f1b4b0;
-  --color-success-fg: #12613c;
-  --color-success-bg: #e4f6eb;
-  --color-success-border: #a6dcbb;
-  --color-warning-fg: #7a4e00;
-  --color-warning-bg: #fdf0d7;
-  --color-warning-border: #ecca84;
+  --radius: 0.625rem;
 
-  /* Spacing scale */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-
-  /* Radius */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-
-  /* Typography */
-  --font-sans:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--color-text);
-  background: var(--color-bg);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.65 0.17 150);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.78 0.15 80);
+  --warning-foreground: oklch(0.205 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #111317;
-    --color-surface: #181b20;
-    --color-surface-hover: #1f2329;
-    --color-border: #2a2e35;
-    --color-border-strong: #3d434c;
-    --color-text: #d8dbe0;
-    --color-text-strong: #f4f5f7;
-    --color-text-muted: #8a8f98;
-    --color-accent: #7a95ff;
-    --color-accent-hover: #9bafff;
-    --color-accent-bg: rgba(122, 149, 255, 0.14);
-    --color-accent-contrast: #0f1115;
-    --color-danger-fg: #ffb4ae;
-    --color-danger-bg: rgba(239, 68, 68, 0.12);
-    --color-danger-border: rgba(239, 68, 68, 0.35);
-    --color-success-fg: #8be5ae;
-    --color-success-bg: rgba(34, 197, 94, 0.12);
-    --color-success-border: rgba(34, 197, 94, 0.35);
-    --color-warning-fg: #f2c97d;
-    --color-warning-bg: rgba(234, 179, 8, 0.12);
-    --color-warning-border: rgba(234, 179, 8, 0.4);
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --destructive-foreground: oklch(0.985 0 0);
+    --success: oklch(0.7 0.17 150);
+    --success-foreground: oklch(0.205 0 0);
+    --warning: oklch(0.82 0.15 80);
+    --warning-foreground: oklch(0.205 0 0);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
   }
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --animate-shimmer: shimmer 1.2s linear infinite;
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 
-body {
-  min-height: 100svh;
-}
+  html,
+  body {
+    @apply m-0 p-0;
+  }
 
-#root {
-  min-height: 100svh;
-}
+  body {
+    @apply min-h-svh bg-background text-foreground font-sans antialiased;
+  }
 
-h1,
-h2,
-h3,
-h4 {
-  color: var(--color-text-strong);
-  margin: 0 0 var(--space-3);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
+  #root {
+    @apply min-h-svh;
+  }
 
-h1 {
-  font-size: 1.5rem;
-}
-h2 {
-  font-size: 1.2rem;
-}
-h3 {
-  font-size: 1rem;
-}
+  h1 {
+    @apply text-2xl font-semibold tracking-tight;
+  }
 
-p {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text-muted);
-}
+  h2 {
+    @apply text-lg font-semibold tracking-tight;
+  }
 
-a {
-  color: var(--color-accent);
-  text-decoration: none;
-}
+  h3 {
+    @apply text-base font-semibold;
+  }
 
-a:hover {
-  text-decoration: underline;
-}
-
-code {
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-  background: var(--color-surface-hover);
-  padding: 0.1em 0.35em;
-  border-radius: var(--radius-sm);
-}
-
-input,
-select,
-textarea,
-button {
-  font: inherit;
-  color: inherit;
+  code {
+    @apply rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em];
+  }
 }
