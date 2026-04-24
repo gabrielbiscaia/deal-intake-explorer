@@ -171,3 +171,14 @@ def test_search_backslash_literal(client, db):
     page = client.get("/deals", params={"search": r"Back\Slash"}).json()
     assert page["total"] == 1
     assert page["items"][0]["tenant_name"] == r"Back\Slash"
+
+
+def test_search_percent_not_wildcard(client, db):
+    """% in search must be escaped; without escaping it matches every row."""
+    seed_deal(db, tenant="Tenant%Percent", street="100 Maple St", city="Seattle", state="WA")
+    seed_deal(db, tenant="TenantXPercent", street="200 Maple St", city="Seattle", state="WA")
+
+    page = client.get("/deals", params={"search": "Tenant%"}).json()
+    # Escaped: only the tenant with a literal % matches; "TenantXPercent" must not.
+    assert page["total"] == 1
+    assert page["items"][0]["tenant_name"] == "Tenant%Percent"
