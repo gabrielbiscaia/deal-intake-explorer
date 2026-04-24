@@ -5,6 +5,52 @@ When the schema evolves, one update here fixes all dependent tests.
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Any
+
+
+def raw_deal_batch_chicago() -> list[dict[str, Any]]:
+    """Two raw (un-normalized) CRE deals in Chicago, IL.
+
+    Shaped for `POST /deals/import`. Mixes PSF and monthly rent to exercise
+    the normalization pipeline end-to-end. E2E tests derive expected values
+    from this fixture via `chicago_expected_avg_psf()` so the arithmetic
+    stays in sync with the data.
+    """
+    return [
+        {
+            "tenant": "E2E Alpha",
+            "address": "100 Main St, Chicago, IL 60601",
+            "size": "5,000",
+            "rent": "$40/SF",
+            "lease_type": "gross",
+            "start_date": "2024-03-01",
+            "term_months": 36,
+            "source": "e2e",
+        },
+        {
+            "tenant": "E2E Beta",
+            "address": "200 Lake Shore Dr, Chicago, IL 60614",
+            "size": 8000,
+            "rent": "48000/mo",
+            "lease_type": "NNN",
+            "start_date": "2024-06-01",
+            "term_months": 60,
+            "source": "e2e",
+        },
+    ]
+
+
+def chicago_expected_avg_psf() -> float:
+    """Return the expected avg rent_psf for `raw_deal_batch_chicago()`.
+
+    Duplicating the normalization logic (monthly→annual PSF) here keeps the
+    test arithmetic explicit AND self-describing. If raw_deal_batch_chicago
+    changes, re-derive this function in lockstep.
+    """
+    alpha_psf = 40.0
+    beta_monthly, beta_size = 48000.0, 8000.0
+    beta_psf = (beta_monthly * 12) / beta_size
+    return (alpha_psf + beta_psf) / 2
 
 
 def seed_deal(
