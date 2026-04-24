@@ -79,11 +79,10 @@ describe('formatStartDate', () => {
   })
 
   it('calls Date.toLocaleDateString() with no options (default format)', () => {
-    // Contract assertion: proves formatStartDate uses the *default* locale format.
-    // Catches regressions that silently add options (e.g. month:'short').
     const spy = vi.spyOn(Date.prototype, 'toLocaleDateString')
     formatStartDate('2024-01-15')
-    expect(spy).toHaveBeenCalledWith()
+    // Explicit zero-arg call — guards against a refactor that adds options.
+    expect(spy.mock.calls).toEqual([[]])
     spy.mockRestore()
   })
 })
@@ -105,15 +104,13 @@ describe('formatCreatedAt', () => {
   })
 
   it('calls toLocaleDateString with {year:numeric, month:short, day:numeric}', () => {
-    // Contract assertion: proves the specific Intl options are preserved.
-    // Catches regressions that drop month:'short' or swap to 'long'/'numeric'.
     const spy = vi.spyOn(Date.prototype, 'toLocaleDateString')
     formatCreatedAt('2024-03-15T10:30:00Z')
-    expect(spy).toHaveBeenCalledWith(undefined, {
+    expect(spy.mock.calls).toEqual([[undefined, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-    })
+    }]])
     spy.mockRestore()
   })
 })

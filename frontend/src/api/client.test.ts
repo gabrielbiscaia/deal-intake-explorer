@@ -52,9 +52,9 @@ describe('buildQuery', () => {
   })
 
   it('encodes literal `+` in values as %2B (not raw +)', () => {
-    // Regression bait: if a naive refactor used encodeURI instead of
-    // URLSearchParams, a literal + would survive unencoded and be
-    // misinterpreted as a space on the server.
+    // Invariant: a literal + MUST encode as %2B or the server decodes it
+    // as a space. URLSearchParams handles this correctly; hand-rolled
+    // encoders generally do not.
     const q = buildQuery({ search: 'a+b' })
     expect(q).toBe('?search=a%2Bb')
   })

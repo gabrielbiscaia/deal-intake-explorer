@@ -142,8 +142,7 @@ describe('listDeals', () => {
 
 describe('listDeals — coerceItem schema-drift warning', () => {
   // coerceItem dev-warns when is_outlier is missing/non-boolean so the signal
-  // isn't swallowed silently. This only fires under import.meta.env.DEV —
-  // in vitest, DEV is true by default.
+  // isn't swallowed silently. The warn is gated on import.meta.env.DEV.
   let warnSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
