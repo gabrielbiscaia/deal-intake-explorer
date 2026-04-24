@@ -51,6 +51,14 @@ describe('buildQuery', () => {
     expect(q === '?search=foo+bar' || q === '?search=foo%20bar').toBe(true)
   })
 
+  it('encodes literal `+` in values as %2B (not raw +)', () => {
+    // Regression bait: if a naive refactor used encodeURI instead of
+    // URLSearchParams, a literal + would survive unencoded and be
+    // misinterpreted as a space on the server.
+    const q = buildQuery({ search: 'a+b' })
+    expect(q).toBe('?search=a%2Bb')
+  })
+
   it('includes multiple params with leading ?', () => {
     const q = buildQuery({ city: 'Miami', state: 'FL', page: 2 })
     expect(q).toContain('city=Miami')
@@ -126,6 +134,10 @@ describe('request', () => {
     )
   }
 
+  // vi.stubGlobal replaces the Node 18+ built-in `fetch` with a vi.fn(). After
+  // the stub is in place, `vi.mocked(fetch)` returns the typed mock handle so
+  // tests can chain .mockResolvedValueOnce / .mockRejectedValueOnce. Without
+  // the stub, `fetch` is the real global and vi.mocked won't work.
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())
   })
@@ -176,6 +188,49 @@ describe('request', () => {
     mockFetch({ detail: [{ msg: 'field required' }, { msg: 'invalid value' }] }, 422)
     await expect(request('/deals')).rejects.toSatisfy(
       (e: unknown) => e instanceof ApiError && e.message === 'field required; invalid value',
+    )
+  })
+
+  it('JSON-stringifies primitive items in a detail array', async () => {
+    // When FastAPI-style validation returns non-object entries in `detail`,
+    // extractErrorMessage falls through to JSON.stringify per item.
+    mockFetch({ detail: [1, 2, 'raw'] }, 422)
+    await expect(request('/deals')).rejects.toSatisfy(
+      (e: unknown) => e instanceof ApiError && e.message === '1; 2; "raw"',
+    )
+  })
+
+  it('falls back to statusText for an empty detail array', async () => {
+    // Empty `detail: []` is falsy-length → extractErrorMessage returns null →
+    // ApiError.message falls back to response.statusText.
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: [] }), {
+        status: 418,
+        statusText: "I'm a teapot",
+      }),
+    )
+    await expect(request('/deals')).rejects.toSatisfy(
+      (e: unknown) => e instanceof ApiError && e.message === "I'm a teapot",
+    )
+  })
+
+  it('falls back to body.message when `detail` is absent', async () => {
+    // Non-FastAPI servers sometimes return { message: "..." } instead.
+    mockFetch({ message: 'legacy error shape' }, 500)
+    await expect(request('/deals')).rejects.toSatisfy(
+      (e: unknown) => e instanceof ApiError && e.message === 'legacy error shape',
+    )
+  })
+
+  it('falls back to statusText when body is a bare string (non-object)', async () => {
+    // If the backend returns plain text on error, extractErrorMessage has
+    // nothing to pull from (body is a string, not an object with .detail or
+    // .message), so the message falls back to the HTTP statusText.
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response('something broke', { status: 500, statusText: 'Server Error' }),
+    )
+    await expect(request('/deals')).rejects.toSatisfy(
+      (e: unknown) => e instanceof ApiError && e.message === 'Server Error',
     )
   })
 
@@ -239,6 +294,11 @@ describe('request', () => {
 // ---------------------------------------------------------------------------
 // X-API-Key header (isolated — apiKey is a module-level const, so we need a
 // fresh module load per env-var configuration).
+//
+// Ordering note: this block MUST run after the top-level `request` describe
+// because `vi.resetModules()` invalidates the module graph cached by the
+// earlier static `import { request } from './client'`. Any test block added
+// below this one must also re-import from './client' to get a fresh module.
 // ---------------------------------------------------------------------------
 describe('request — X-API-Key header', () => {
   beforeEach(() => {
