@@ -1,0 +1,226 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { buildQuery, ApiError, NetworkError, request } from './client'
+
+// ---------------------------------------------------------------------------
+// buildQuery
+// ---------------------------------------------------------------------------
+describe('buildQuery', () => {
+  it('returns empty string for empty object', () => {
+    expect(buildQuery({})).toBe('')
+  })
+
+  it('returns empty string when all values are undefined', () => {
+    expect(buildQuery({ a: undefined, b: undefined })).toBe('')
+  })
+
+  it('returns empty string when all values are null', () => {
+    expect(buildQuery({ a: null })).toBe('')
+  })
+
+  it('returns empty string when all values are empty strings', () => {
+    expect(buildQuery({ city: '' })).toBe('')
+  })
+
+  it('includes a string value', () => {
+    expect(buildQuery({ city: 'Miami' })).toBe('?city=Miami')
+  })
+
+  it('includes a number value', () => {
+    expect(buildQuery({ page: 1 })).toBe('?page=1')
+  })
+
+  it('includes zero (falsy number)', () => {
+    expect(buildQuery({ min_sqft: 0 })).toBe('?min_sqft=0')
+  })
+
+  it('includes false (falsy boolean)', () => {
+    expect(buildQuery({ active: false })).toBe('?active=false')
+  })
+
+  it('omits undefined values but keeps others', () => {
+    expect(buildQuery({ city: 'Miami', state: undefined })).toBe('?city=Miami')
+  })
+
+  it('omits null values but keeps others', () => {
+    expect(buildQuery({ city: 'Miami', state: null })).toBe('?city=Miami')
+  })
+
+  it('URL-encodes spaces', () => {
+    const q = buildQuery({ search: 'foo bar' })
+    expect(q).toMatch(/search=foo[+%20]bar/)
+  })
+
+  it('includes multiple params with leading ?', () => {
+    const q = buildQuery({ city: 'Miami', state: 'FL', page: 2 })
+    expect(q).toContain('city=Miami')
+    expect(q).toContain('state=FL')
+    expect(q).toContain('page=2')
+    expect(q.startsWith('?')).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// ApiError
+// ---------------------------------------------------------------------------
+describe('ApiError', () => {
+  it('is an instance of Error', () => {
+    expect(new ApiError(404, 'Not found', null)).toBeInstanceOf(Error)
+  })
+
+  it('is an instance of ApiError', () => {
+    expect(new ApiError(404, 'Not found', null)).toBeInstanceOf(ApiError)
+  })
+
+  it('stores status', () => {
+    expect(new ApiError(401, 'Unauthorized', null).status).toBe(401)
+  })
+
+  it('stores message', () => {
+    expect(new ApiError(404, 'Not found', null).message).toBe('Not found')
+  })
+
+  it('stores body', () => {
+    const body = { detail: 'Not found' }
+    expect(new ApiError(404, 'Not found', body).body).toBe(body)
+  })
+
+  it('has name ApiError', () => {
+    expect(new ApiError(500, 'Err', null).name).toBe('ApiError')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// NetworkError
+// ---------------------------------------------------------------------------
+describe('NetworkError', () => {
+  it('is an instance of Error', () => {
+    expect(new NetworkError('Timeout')).toBeInstanceOf(Error)
+  })
+
+  it('stores message', () => {
+    expect(new NetworkError('Timeout').message).toBe('Timeout')
+  })
+
+  it('stores cause when provided', () => {
+    const cause = new TypeError('Failed to fetch')
+    expect(new NetworkError('Timeout', cause).cause).toBe(cause)
+  })
+
+  it('cause is undefined when not provided', () => {
+    expect(new NetworkError('Timeout').cause).toBeUndefined()
+  })
+
+  it('has name NetworkError', () => {
+    expect(new NetworkError('Timeout').name).toBe('NetworkError')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// request
+// ---------------------------------------------------------------------------
+describe('request', () => {
+  function mockFetch(body: unknown, status = 200) {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify(body), { status }),
+    )
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('returns parsed JSON on 200', async () => {
+    mockFetch({ status: 'ok' })
+    expect(await request<{ status: string }>('/healthz')).toEqual({ status: 'ok' })
+  })
+
+  it('calls fetch with base URL prepended to path', async () => {
+    mockFetch({})
+    await request('/healthz')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(
+      expect.stringMatching(/\/healthz$/),
+      expect.any(Object),
+    )
+  })
+
+  it('throws ApiError on 404', async () => {
+    mockFetch({ detail: 'Not found' }, 404)
+    await expect(request('/missing')).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('throws ApiError with correct status on 401', async () => {
+    mockFetch({ detail: 'Unauthorized' }, 401)
+    try {
+      await request('/deals')
+    } catch (e) {
+      expect(e).toBeInstanceOf(ApiError)
+      expect((e as ApiError).status).toBe(401)
+    }
+  })
+
+  it('throws ApiError on 500', async () => {
+    mockFetch({ detail: 'Internal' }, 500)
+    await expect(request('/deals')).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('extracts detail string from error body as message', async () => {
+    mockFetch({ detail: 'Custom message' }, 422)
+    try {
+      await request('/deals')
+    } catch (e) {
+      expect((e as ApiError).message).toBe('Custom message')
+    }
+  })
+
+  it('joins detail array (FastAPI validation errors) into message', async () => {
+    mockFetch({ detail: [{ msg: 'field required' }, { msg: 'invalid value' }] }, 422)
+    try {
+      await request('/deals')
+    } catch (e) {
+      expect((e as ApiError).message).toBe('field required; invalid value')
+    }
+  })
+
+  it('throws NetworkError when fetch rejects', async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await expect(request('/deals')).rejects.toBeInstanceOf(NetworkError)
+  })
+
+  it('sends Accept: application/json on every request', async () => {
+    mockFetch({})
+    await request('/healthz')
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers['Accept']).toBe('application/json')
+  })
+
+  it('sends Content-Type: application/json when body is present', async () => {
+    mockFetch({})
+    await request('/deals/import', { method: 'POST', body: JSON.stringify([]) })
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers['Content-Type']).toBe('application/json')
+  })
+
+  it('does NOT send Content-Type when no body', async () => {
+    mockFetch({})
+    await request('/deals')
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers['Content-Type']).toBeUndefined()
+  })
+
+  it('returns null for empty response body', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('', { status: 200 }))
+    expect(await request('/healthz')).toBeNull()
+  })
+
+  it('returns raw string when response is not valid JSON', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('plain text', { status: 200 }))
+    expect(await request<string>('/healthz')).toBe('plain text')
+  })
+})
