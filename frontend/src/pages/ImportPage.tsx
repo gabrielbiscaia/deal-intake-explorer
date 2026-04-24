@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { importDeals } from '../api/deals';
 import type { ImportReport } from '../types/deals';
-import { Button, Spinner } from '../components/atoms';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '../components/atoms';
 import { ErrorBanner } from '../components/molecules';
 import { ImportResults, JsonInput } from '../components/organisms';
-import styles from './ImportPage.module.css';
 
 type ParseState =
   | { kind: 'empty' }
@@ -65,10 +65,10 @@ export function ImportPage() {
   }
 
   return (
-    <section className={styles.page}>
-      <header className={styles.header}>
-        <h1>Import deals</h1>
-        <p>
+    <section className="flex max-w-[960px] flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="m-0">Import deals</h1>
+        <p className="m-0">
           Paste a raw JSON array of deal objects or upload a <code>.json</code>{' '}
           file. The server normalizes fields and returns a per-row report.
         </p>
@@ -82,26 +82,20 @@ export function ImportPage() {
         <>
           <ImportResults report={report} />
           <div>
-            <Button variant="primary" onClick={handleReset}>
-              Import more
-            </Button>
+            <Button onClick={handleReset}>Import more</Button>
           </div>
         </>
       ) : (
-        <div className={styles.card}>
+        <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6">
           <JsonInput
             value={raw}
             onChange={(next) => setRaw(next)}
             parseError={parseErrorMessage}
             disabled={submitting}
           />
-          <div className={styles.actions}>
-            <div className={styles.actionsLeft}>
-              <Button
-                variant="primary"
-                onClick={handleSubmit}
-                disabled={!canSubmit}
-              >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button onClick={handleSubmit} disabled={!canSubmit}>
                 Import deals
               </Button>
               {raw !== '' && (
@@ -114,7 +108,7 @@ export function ImportPage() {
                 </Button>
               )}
             </div>
-            <div className={styles.actionsRight}>
+            <div className="flex items-center gap-3">
               {submitting && <Spinner label="Importing…" />}
             </div>
           </div>

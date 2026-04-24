@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Inbox } from 'lucide-react';
 import { getMarketSummary } from '../api/analytics';
 import { Spinner } from '../components/atoms';
 import { ErrorBanner, StatCard } from '../components/molecules';
@@ -13,7 +14,6 @@ import {
   type MarketSummary,
   type MarketSummaryParams,
 } from '../types/deals';
-import styles from './MarketSummaryPage.module.css';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -78,10 +78,10 @@ export function MarketSummaryPage() {
   const showResults = status === 'success' && data && submittedParams;
 
   return (
-    <section className={styles.page}>
-      <header className={styles.header}>
-        <h1>Market summary</h1>
-        <p>Select a city and state to see aggregate stats.</p>
+    <section className="flex max-w-[960px] flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="m-0">Market summary</h1>
+        <p className="m-0">Select a city and state to see aggregate stats.</p>
       </header>
 
       {status === 'error' && (
@@ -94,14 +94,12 @@ export function MarketSummaryPage() {
       />
 
       {status === 'loading' && (
-        <div className={styles.loading}>
+        <div className="py-4">
           <Spinner label="Fetching market data…" />
         </div>
       )}
 
-      {showResults && (
-        <Results data={data} params={submittedParams} />
-      )}
+      {showResults && <Results data={data} params={submittedParams} />}
     </section>
   );
 }
@@ -116,9 +114,14 @@ function Results({ data, params }: ResultsProps) {
 
   if (data.deal_count === 0) {
     return (
-      <div className={styles.empty}>
-        <strong>No deals found for {city}, {state}</strong>
-        <span>Try a different city/state or widen the sqft range.</span>
+      <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-6 py-10 text-center">
+        <Inbox aria-hidden="true" className="size-10 text-muted-foreground" />
+        <strong className="mt-1 block text-base text-foreground">
+          No deals found for {city}, {state}
+        </strong>
+        <span className="text-sm text-muted-foreground">
+          Try a different city/state or widen the sqft range.
+        </span>
       </div>
     );
   }
@@ -130,11 +133,11 @@ function Results({ data, params }: ResultsProps) {
     : undefined;
 
   return (
-    <div className={styles.results}>
-      <h2 className={styles.resultsHeader}>
+    <div className="flex flex-col gap-6">
+      <h2 className="m-0 text-lg font-semibold text-foreground">
         Market in {city}, {state}
       </h2>
-      <div className={styles.statGrid}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <StatCard label="Deal count" value={formatCount(data.deal_count)} />
         <StatCard
           label="Avg rent"
