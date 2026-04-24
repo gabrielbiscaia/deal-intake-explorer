@@ -43,9 +43,11 @@ def raw_deal_batch_chicago() -> list[dict[str, Any]]:
 def chicago_expected_avg_psf() -> float:
     """Return the expected avg rent_psf for `raw_deal_batch_chicago()`.
 
-    Duplicating the normalization logic (monthly→annual PSF) here keeps the
-    test arithmetic explicit AND self-describing. If raw_deal_batch_chicago
-    changes, re-derive this function in lockstep.
+    Mirrors the backend's monthly→annual PSF conversion (defined in
+    `app/normalize/rent.py` via `(monthly * 12) / size_sqft`). When either
+    the batch values OR the normalizer formula changes, both this function
+    and the batch must be updated in lockstep — otherwise the E2E
+    assertion passes while the normalization contract drifts.
     """
     alpha_psf = 40.0
     beta_monthly, beta_size = 48000.0, 8000.0
