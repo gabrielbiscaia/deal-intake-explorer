@@ -1,9 +1,10 @@
 from psycopg import Connection
 from psycopg.sql import SQL, Composed
 
-from app.schemas.deal import DealFilters, DealListOut, DealOut
+from app.schemas.deal import DealFilters, DealListOut, DealOut, LocationsOut
 from app.sql.queries.deals import (
     COUNT_DEALS_BASE,
+    LIST_LOCATIONS_SQL,
     SELECT_DEALS_BASE,
     SORT_COLUMNS,
     WINDOW_CLAUSE,
@@ -97,3 +98,16 @@ def list_deals(conn: Connection, filters: DealFilters) -> DealListOut:
         page=filters.page,
         page_size=filters.page_size,
     )
+
+
+def list_locations(conn: Connection) -> LocationsOut:
+    """Distinct (state, city) pairs that currently have deals attached."""
+    with conn.cursor() as cur:
+        cur.execute(LIST_LOCATIONS_SQL)
+        rows = cur.fetchall()
+
+    grouped: dict[str, list[str]] = {}
+    # Rows come back ordered by (state, city), so appending preserves sort.
+    for row in rows:
+        grouped.setdefault(row["state"], []).append(row["city"])
+    return LocationsOut(states=grouped)

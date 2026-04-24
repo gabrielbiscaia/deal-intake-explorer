@@ -70,6 +70,16 @@ class DealListOut(BaseModel):
     page_size: int
 
 
+class LocationsOut(BaseModel):
+    """Available state → cities map, derived from deals that currently exist.
+
+    Empty dict means no deals have been imported yet. Cities inside each state
+    come back pre-sorted so the frontend can render them verbatim.
+    """
+
+    states: dict[str, list[str]]
+
+
 _State = Annotated[str, StringConstraints(min_length=2, max_length=2)]
 
 
