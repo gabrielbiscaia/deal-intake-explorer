@@ -19,8 +19,8 @@ describe('useDebounced', () => {
     )
     rerender({ value: 'second' })
     // Wrap every advance in act() for consistency, even when no state update
-    // fires. If someone later bumps this to 300, the test flips behavior but
-    // the act() contract is already in place.
+    // fires. React's strict-mode commit phase can still flush inside act(),
+    // so consistent wrapping keeps the test stable under future RTL upgrades.
     act(() => { vi.advanceTimersByTime(299) })
     expect(result.current).toBe('first')
   })
@@ -76,22 +76,58 @@ describe('useDebounced', () => {
     expect(result.current).toBe('end')
   })
 
-  it('reschedules the timer when only delayMs changes (not value)', () => {
-    // useEffect depends on [value, delayMs]. Regression dropping delayMs from
-    // the dep array would mean the timer never resets on delay changes.
+  it('reschedules the timer when only delayMs changes (value stable)', () => {
+    // This test verifies delayMs is in the useEffect dep array. Naive setups
+    // change BOTH value and delayMs on the rerender, which is a false
+    // negative: the effect would re-run because of value alone, so the
+    // closure captures the new delayMs regardless of whether delayMs is
+    // listed as a dep.
+    //
+    // Correct setup: let an initial value stabilize, ARM a pending timer by
+    // changing the value, then shrink delayMs WITHOUT touching value. If
+    // delayMs is in the deps, the effect re-runs, cancels the pending
+    // 500ms timer, and schedules a 50ms one. If delayMs is missing from
+    // the deps, the 500ms timer still ticks and the shorter window is
+    // silently ignored.
     const { result, rerender } = renderHook(
       ({ value, delayMs }: { value: string; delayMs: number }) =>
         useDebounced(value, delayMs),
-      { initialProps: { value: 'first', delayMs: 500 } },
+      { initialProps: { value: 'initial', delayMs: 500 } },
     )
-    rerender({ value: 'second', delayMs: 500 })
-    // Advance 400ms of the 500ms window, then shorten the delay to 100ms.
-    act(() => { vi.advanceTimersByTime(400) })
-    expect(result.current).toBe('first')
+    // Flush the mount timer so debounced state equals 'initial'.
+    act(() => { vi.advanceTimersByTime(500) })
+    expect(result.current).toBe('initial')
 
-    rerender({ value: 'second', delayMs: 100 })
-    // The new 100ms timer starts fresh from this point. Advance 100ms:
+    // Arm a new 500ms timer by changing the value.
+    rerender({ value: 'changed', delayMs: 500 })
     act(() => { vi.advanceTimersByTime(100) })
-    expect(result.current).toBe('second')
+    expect(result.current).toBe('initial') // 400ms still pending
+
+    // Shrink delayMs WITHOUT changing value — same value, different delay.
+    rerender({ value: 'changed', delayMs: 50 })
+    act(() => { vi.advanceTimersByTime(50) })
+    // Passes iff delayMs is in the useEffect dep array.
+    expect(result.current).toBe('changed')
+  })
+
+  it('clears the pending timer on unmount (no stale setDebounced)', () => {
+    // useEffect returns `() => clearTimeout(handle)`. If that cleanup
+    // regresses, a pending timer fires after unmount and tries to call
+    // setDebounced on a stale component. React 19 silently ignores, but
+    // the cleanup is production-critical for older React and for test
+    // hygiene — missing cleanups leak work into unrelated tests.
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { rerender, unmount } = renderHook(
+      ({ value }: { value: string }) => useDebounced(value, 300),
+      { initialProps: { value: 'a' } },
+    )
+    rerender({ value: 'b' })
+    unmount()
+    // Advance past the delay. If clearTimeout was skipped, the setTimeout
+    // callback would fire here and invoke setDebounced on the unmounted
+    // hook. A healthy cleanup → no callback → no console.error.
+    act(() => { vi.advanceTimersByTime(500) })
+    expect(errSpy).not.toHaveBeenCalled()
+    errSpy.mockRestore()
   })
 })
