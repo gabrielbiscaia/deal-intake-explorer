@@ -2,7 +2,7 @@
 
 Python service that ingests messy commercial real-estate deal JSON, normalizes it, and exposes a small API. The frontend (separate) consumes this backend.
 
-Full engineering conventions live in [`CLAUDE.md`](./CLAUDE.md). Spec lives in the root [`ASSIGNMENT.md`](../ASSIGNMENT.md).
+Spec lives in the root [`ASSIGNMENT.md`](../ASSIGNMENT.md).
 
 ---
 
@@ -207,7 +207,7 @@ The stack is right for the spec's scale (40–80 rows). These become real concer
 
 ```
 backend/
-  pyproject.toml, Dockerfile, CLAUDE.md, README.md (this file)
+  pyproject.toml, Dockerfile, README.md (this file)
   app/
     main.py                  # FastAPI app factory, lifespan, exception handler
     config.py                # pydantic-settings; resolves `.env` from repo root
