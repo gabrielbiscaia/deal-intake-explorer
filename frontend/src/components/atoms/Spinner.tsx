@@ -1,4 +1,4 @@
-import styles from './Spinner.module.css';
+import { Loader2 } from 'lucide-react';
 
 type Props = {
   label?: string;
@@ -7,9 +7,16 @@ type Props = {
 
 export function Spinner({ label = 'Loading…', size = 'md' }: Props) {
   return (
-    <div className={styles.wrap} role="status" aria-live="polite">
-      <span className={`${styles.dot} ${styles[size]}`} aria-hidden="true" />
-      <span className={styles.label}>{label}</span>
+    <div
+      role="status"
+      aria-live="polite"
+      className="inline-flex items-center gap-2 text-sm text-muted-foreground"
+    >
+      <Loader2
+        aria-hidden="true"
+        className={`${size === 'sm' ? 'size-3' : 'size-4'} animate-spin`}
+      />
+      <span className="leading-none">{label}</span>
     </div>
   );
 }
