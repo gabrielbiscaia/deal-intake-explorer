@@ -2,6 +2,7 @@ import { memo, useEffect, type ReactNode } from 'react';
 import { OutlierBadge } from '../atoms';
 import type { Deal } from '../../types/deals';
 import {
+  EMPTY_GLYPH,
   formatCreatedAt,
   formatRent,
   formatSqft,
@@ -78,13 +79,13 @@ function DealDrawerImpl({ deal, onClose }: Props) {
         </header>
 
         <dl className={styles.list}>
-          <Field label="Address">{fullAddress || '—'}</Field>
+          <Field label="Address">{fullAddress || EMPTY_GLYPH}</Field>
           <Field label="Size">{formatSqft(deal.size_sqft)} sqft</Field>
           <Field label="Rent (PSF)">{formatRent(deal.rent_psf)}</Field>
           <Field label="Lease type">{deal.lease_type}</Field>
           <Field label="Start date">{formatStartDate(deal.start_date)}</Field>
           <Field label="Term">{deal.term_months} months</Field>
-          <Field label="Source">{deal.source || '—'}</Field>
+          <Field label="Source">{deal.source || EMPTY_GLYPH}</Field>
           <Field label="Imported">{formatCreatedAt(deal.created_at)}</Field>
         </dl>
       </aside>
