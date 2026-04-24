@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import styles from './FormField.module.css';
+import { cn } from '@/lib/utils';
 
 type Orientation = 'vertical' | 'horizontal';
 
@@ -16,16 +16,15 @@ export function FormField({
   orientation = 'vertical',
   className,
 }: Props) {
-  const cls = [
-    styles.field,
-    orientation === 'horizontal' ? styles.horizontal : null,
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
   return (
-    <label className={cls}>
-      <span className={styles.label}>{label}</span>
+    <label
+      className={cn(
+        'flex min-w-0 gap-2',
+        orientation === 'horizontal' ? 'flex-row items-center' : 'flex-col',
+        className,
+      )}
+    >
+      <span className="text-sm font-medium text-muted-foreground">{label}</span>
       {children}
     </label>
   );
