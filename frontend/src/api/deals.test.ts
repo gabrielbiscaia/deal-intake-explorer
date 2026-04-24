@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   IMPORT_REPORT_FIXTURE,
   RAW_DEALS_PAGE_FIXTURE,
+  RAW_DEALS_PAGE_ALL_DECIMAL_FIXTURE,
 } from './__fixtures__/wireShapes'
 
 // vi.mock is hoisted above all imports — the factory must therefore be inline,
@@ -119,6 +120,23 @@ describe('listDeals', () => {
   it('propagates ApiError from request', async () => {
     mockRequest.mockRejectedValueOnce(new ApiError(500, 'Server error', null))
     await expect(listDeals({})).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('coerces rent_psf on EVERY item in the page, not just the first', async () => {
+    // Regression guard: if raw.items.map(coerceItem) were ever replaced with
+    // slice(0,1).map(...) or a per-index branch, the default RAW_DEALS_PAGE
+    // fixture (items[0] Decimal + items[1] null) would still pass the old
+    // single-item assertion. This fixture seeds Decimal strings on BOTH
+    // items so any skipped-item regression fails loudly.
+    mockRequest.mockResolvedValueOnce(RAW_DEALS_PAGE_ALL_DECIMAL_FIXTURE)
+    const result = await listDeals({})
+    expect(result.items).toHaveLength(2)
+    for (const item of result.items) {
+      expect(typeof item.rent_psf).toBe('number')
+      expect(Number.isFinite(item.rent_psf)).toBe(true)
+    }
+    expect(result.items[0].rent_psf).toBe(52.75)
+    expect(result.items[1].rent_psf).toBe(38.25)
   })
 })
 

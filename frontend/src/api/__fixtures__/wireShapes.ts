@@ -67,3 +67,47 @@ export const NULL_MARKET_SUMMARY_FIXTURE = {
   median_rent_psf: null,
   lease_type_breakdown: { NNN: 0, GROSS: 0, MODIFIED: 0, UNKNOWN: 0 },
 }
+
+// Both items carry Decimal-string rents — used to verify that coerceItem
+// runs on EVERY item in the page, not just items[0]. A regression to
+// `raw.items.slice(0, 1).map(coerceItem)` or dropping .map for some items
+// would be caught by a per-item type assertion.
+export const RAW_DEALS_PAGE_ALL_DECIMAL_FIXTURE = {
+  items: [
+    {
+      id: 10,
+      tenant_name: 'Gamma Holdings',
+      street: '300 Lincoln Rd',
+      city: 'Miami Beach',
+      state: 'FL',
+      zip: '33139',
+      size_sqft: 12000,
+      rent_psf: '52.75',
+      lease_type: 'NNN',
+      start_date: '2024-05-01',
+      term_months: 84,
+      source: 'test',
+      created_at: '2024-05-01T00:00:00Z',
+      is_outlier: false,
+    },
+    {
+      id: 11,
+      tenant_name: 'Delta Co',
+      street: '400 Collins Ave',
+      city: 'Miami Beach',
+      state: 'FL',
+      zip: '33139',
+      size_sqft: 7500,
+      rent_psf: '38.25',
+      lease_type: 'GROSS',
+      start_date: '2024-07-01',
+      term_months: 48,
+      source: 'test',
+      created_at: '2024-07-01T00:00:00Z',
+      is_outlier: false,
+    },
+  ],
+  total: 2,
+  page: 1,
+  page_size: 25,
+}
