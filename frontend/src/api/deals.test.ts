@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   IMPORT_REPORT_FIXTURE,
   RAW_DEALS_PAGE_FIXTURE,
@@ -119,5 +119,42 @@ describe('listDeals', () => {
   it('propagates ApiError from request', async () => {
     mockRequest.mockRejectedValueOnce(new ApiError(500, 'Server error', null))
     await expect(listDeals({})).rejects.toBeInstanceOf(ApiError)
+  })
+})
+
+describe('listDeals — coerceItem schema-drift warning', () => {
+  // coerceItem dev-warns when is_outlier is missing/non-boolean so the signal
+  // isn't swallowed silently. This only fires under import.meta.env.DEV —
+  // in vitest, DEV is true by default.
+  let warnSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    mockRequest.mockReset()
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    warnSpy.mockRestore()
+  })
+
+  it('warns when is_outlier is missing from the server payload', async () => {
+    const driftedItem = {
+      ...RAW_DEALS_PAGE_FIXTURE.items[0],
+      is_outlier: undefined,
+    }
+    mockRequest.mockResolvedValueOnce({
+      ...RAW_DEALS_PAGE_FIXTURE,
+      items: [driftedItem],
+    })
+    await listDeals({})
+    expect(warnSpy).toHaveBeenCalled()
+    const msg = warnSpy.mock.calls[0]?.[0] as string
+    expect(msg).toContain('is_outlier')
+  })
+
+  it('does NOT warn when is_outlier is a valid boolean', async () => {
+    mockRequest.mockResolvedValueOnce(RAW_DEALS_PAGE_FIXTURE)
+    await listDeals({})
+    expect(warnSpy).not.toHaveBeenCalled()
   })
 })
