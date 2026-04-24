@@ -7,7 +7,7 @@ vi.mock('./client', async (importOriginal) => {
 })
 
 import { importDeals, listDeals } from './deals'
-import { request } from './client'
+import { request, ApiError } from './client'
 
 const mockRequest = vi.mocked(request)
 
@@ -57,7 +57,6 @@ describe('importDeals', () => {
   })
 
   it('propagates ApiError from request', async () => {
-    const { ApiError } = await import('./client')
     mockRequest.mockRejectedValueOnce(new ApiError(401, 'Unauthorized', null))
     await expect(importDeals([])).rejects.toBeInstanceOf(ApiError)
   })
@@ -127,7 +126,6 @@ describe('listDeals', () => {
   })
 
   it('propagates ApiError from request', async () => {
-    const { ApiError } = await import('./client')
     mockRequest.mockRejectedValueOnce(new ApiError(500, 'Server error', null))
     await expect(listDeals({})).rejects.toBeInstanceOf(ApiError)
   })

@@ -132,5 +132,3 @@ def test_market_summary_negative_sqft_validation(client):
         params={"city": "Miami", "state": "FL", "min_sqft": -1},
     )
     assert r.status_code == 422
-
-

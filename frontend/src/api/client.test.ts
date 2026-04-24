@@ -45,9 +45,10 @@ describe('buildQuery', () => {
     expect(buildQuery({ city: 'Miami', state: null })).toBe('?city=Miami')
   })
 
-  it('URL-encodes spaces', () => {
+  it('URL-encodes spaces (URLSearchParams uses +)', () => {
     const q = buildQuery({ search: 'foo bar' })
-    expect(q).toMatch(/search=foo[+%20]bar/)
+    // Accept both `+` (URLSearchParams default) and `%20` (RFC 3986) — no other encoding is valid.
+    expect(q === '?search=foo+bar' || q === '?search=foo%20bar').toBe(true)
   })
 
   it('includes multiple params with leading ?', () => {
@@ -154,12 +155,9 @@ describe('request', () => {
 
   it('throws ApiError with correct status on 401', async () => {
     mockFetch({ detail: 'Unauthorized' }, 401)
-    try {
-      await request('/deals')
-    } catch (e) {
-      expect(e).toBeInstanceOf(ApiError)
-      expect((e as ApiError).status).toBe(401)
-    }
+    await expect(request('/deals')).rejects.toSatisfy(
+      (e: unknown) => e instanceof ApiError && e.status === 401,
+    )
   })
 
   it('throws ApiError on 500', async () => {
@@ -169,20 +167,16 @@ describe('request', () => {
 
   it('extracts detail string from error body as message', async () => {
     mockFetch({ detail: 'Custom message' }, 422)
-    try {
-      await request('/deals')
-    } catch (e) {
-      expect((e as ApiError).message).toBe('Custom message')
-    }
+    await expect(request('/deals')).rejects.toSatisfy(
+      (e: unknown) => e instanceof ApiError && e.message === 'Custom message',
+    )
   })
 
   it('joins detail array (FastAPI validation errors) into message', async () => {
     mockFetch({ detail: [{ msg: 'field required' }, { msg: 'invalid value' }] }, 422)
-    try {
-      await request('/deals')
-    } catch (e) {
-      expect((e as ApiError).message).toBe('field required; invalid value')
-    }
+    await expect(request('/deals')).rejects.toSatisfy(
+      (e: unknown) => e instanceof ApiError && e.message === 'field required; invalid value',
+    )
   })
 
   it('throws NetworkError when fetch rejects', async () => {
