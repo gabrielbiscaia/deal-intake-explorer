@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Button } from '../atoms';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { FormField } from '../molecules';
+import { toastValidationError } from '@/lib/toast';
 import type { MarketSummaryParams } from '../../types/deals';
-import styles from './CityStateForm.module.css';
 
 type Props = {
   onSubmit: (params: MarketSummaryParams) => void;
@@ -29,7 +30,16 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canSubmit) return;
+    if (disabled) return;
+    if (cityTrimmed === '' || stateTrimmed === '') {
+      // Form was submitted (e.g. Enter key) with required fields blank — the
+      // button was disabled but Enter bypasses it. Surface feedback.
+      toastValidationError(
+        'City and State are required',
+        'Fill in both fields to run a market summary.',
+      );
+      return;
+    }
     const params: MarketSummaryParams = {
       city: cityTrimmed,
       state: stateTrimmed,
@@ -42,11 +52,14 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <div className={styles.grid}>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6"
+    >
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
         <FormField label="City">
-          <input
-            className={styles.input}
+          <Input
             type="text"
             value={city}
             onChange={(e) => setCity(e.target.value)}
@@ -56,8 +69,7 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
           />
         </FormField>
         <FormField label="State">
-          <input
-            className={styles.input}
+          <Input
             type="text"
             value={state}
             onChange={(e) => setState(e.target.value)}
@@ -68,8 +80,7 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
           />
         </FormField>
         <FormField label="Sqft min">
-          <input
-            className={styles.input}
+          <Input
             type="number"
             min={0}
             step={100}
@@ -79,8 +90,7 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
           />
         </FormField>
         <FormField label="Sqft max">
-          <input
-            className={styles.input}
+          <Input
             type="number"
             min={0}
             step={100}
@@ -90,8 +100,8 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
           />
         </FormField>
       </div>
-      <div className={styles.actions}>
-        <Button type="submit" variant="primary" disabled={!canSubmit}>
+      <div className="flex items-center justify-end gap-3">
+        <Button type="submit" disabled={!canSubmit}>
           Show summary
         </Button>
       </div>

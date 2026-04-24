@@ -1,7 +1,9 @@
 import { useId, useRef } from 'react';
 import type { ChangeEvent } from 'react';
-import { Button } from '../atoms';
-import styles from './JsonInput.module.css';
+import { Upload } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 type Props = {
   value: string;
@@ -27,39 +29,40 @@ export function JsonInput({ value, onChange, parseError, disabled }: Props) {
       const text = await file.text();
       onChange(text);
     } catch {
-      // If file reading fails the textarea simply doesn't change.
+      // File-read failure is silent — the textarea simply stays unchanged.
     }
   }
 
   return (
-    <div className={styles.wrap}>
-      <div className={styles.toolbar}>
-        <label htmlFor={textareaId} className={styles.label}>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Label htmlFor={textareaId} className="text-base font-semibold text-foreground">
           Raw deal JSON
-        </label>
+        </Label>
         <div>
           <input
             ref={fileInputRef}
             type="file"
             accept=".json,application/json"
             onChange={handleFileChange}
-            className={styles.fileInput}
+            className="hidden"
             disabled={disabled}
             aria-hidden="true"
             tabIndex={-1}
           />
           <Button
-            variant="secondary"
+            variant="outline"
+            size="sm"
             onClick={handleFileClick}
             disabled={disabled}
           >
+            <Upload aria-hidden="true" />
             Upload .json
           </Button>
         </div>
       </div>
-      <textarea
+      <Textarea
         id={textareaId}
-        className={`${styles.textarea} ${parseError ? styles.textareaInvalid : ''}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder='Paste a JSON array of deal objects, e.g. [ { "tenant": "Acme", "address": "..." } ]'
@@ -67,20 +70,20 @@ export function JsonInput({ value, onChange, parseError, disabled }: Props) {
         disabled={disabled}
         aria-invalid={parseError ? true : undefined}
         aria-describedby={parseError ? `${textareaId}-error` : undefined}
+        className="min-h-[320px] resize-y font-mono text-sm leading-relaxed"
       />
       {parseError ? (
         <div
           id={`${textareaId}-error`}
-          className={styles.parseError}
           role="alert"
+          className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-800/50 dark:bg-red-950/40 dark:text-red-100"
         >
           {parseError}
         </div>
       ) : (
-        <div className={styles.hint}>
-          Expected a JSON array. Fields can be messy — the server normalizes
-          them.
-        </div>
+        <p className="m-0 text-sm text-muted-foreground">
+          Expected a JSON array. Fields can be messy — the server normalizes them.
+        </p>
       )}
     </div>
   );
