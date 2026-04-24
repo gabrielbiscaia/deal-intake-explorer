@@ -155,10 +155,7 @@ function Results({ data, params }: ResultsProps) {
           hint={dominantHint}
         />
       </div>
-      <LeaseTypeBreakdown
-        breakdown={data.lease_type_breakdown}
-        total={data.deal_count}
-      />
+      <LeaseTypeBreakdown breakdown={data.lease_type_breakdown} />
     </div>
   );
 }

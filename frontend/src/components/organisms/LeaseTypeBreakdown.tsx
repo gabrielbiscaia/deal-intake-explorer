@@ -7,7 +7,6 @@ import {
 
 type Props = {
   breakdown: MarketSummary['lease_type_breakdown'];
-  total: number;
 };
 
 const LABELS: Record<LeaseType, string> = {
@@ -19,14 +18,19 @@ const LABELS: Record<LeaseType, string> = {
 
 const nf = new Intl.NumberFormat('en-US');
 
-function LeaseTypeBreakdownImpl({ breakdown, total }: Props) {
+// Bars scale against the highest count in the breakdown (not the total deal
+// count) so the dominant type fills the track and ties sit at 100% together.
+// Using total would make even the max look proportional to lease coverage,
+// which obscures dominance when several types split the pool.
+function LeaseTypeBreakdownImpl({ breakdown }: Props) {
+  const max = Math.max(...LEASE_TYPES.map((key) => breakdown[key]), 0);
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6">
       <h2 className="m-0 text-base font-semibold">Lease type breakdown</h2>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {LEASE_TYPES.map((key) => {
           const count = breakdown[key];
-          const pct = total > 0 ? (count / total) * 100 : 0;
+          const pct = max > 0 ? (count / max) * 100 : 0;
           return (
             <li
               key={key}
@@ -40,7 +44,7 @@ function LeaseTypeBreakdownImpl({ breakdown, total }: Props) {
                 aria-valuenow={Math.round(pct)}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label={`${LABELS[key]} share`}
+                aria-label={`${LABELS[key]} share of the most common lease type`}
                 className="h-2.5 overflow-hidden rounded-sm border border-border bg-muted"
               >
                 <div
