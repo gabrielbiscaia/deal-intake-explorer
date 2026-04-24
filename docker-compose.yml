@@ -27,6 +27,9 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
+      # Seed fixture consumed by backend tests inside the container. Mounted at
+      # `/raw_deals.json` (outside `/app`) so the `./backend:/app` source bind
+      # doesn't shadow it. See `backend/tests/routers/test_import.py`.
       - ./raw_deals.json:/raw_deals.json:ro
     ports:
       - "8000:8000"
