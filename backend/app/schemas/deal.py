@@ -82,7 +82,18 @@ class DealFilters(BaseModel):
     max_rent_psf: Decimal | None = Field(default=None, ge=0)
     lease_type: LeaseType | None = None
     search: str | None = None
-    sort: Literal["rent_psf", "size_sqft", "created_at"] = "created_at"
+    sort: Literal[
+        "tenant_name",
+        "street",
+        "city",
+        "state",
+        "size_sqft",
+        "rent_psf",
+        "lease_type",
+        "start_date",
+        "source",
+        "created_at",
+    ] = "created_at"
     order: Literal["asc", "desc"] = "desc"
     page: int = Field(default=1, ge=1)
     page_size: int = Field(default=25, ge=1, le=100)

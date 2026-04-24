@@ -42,7 +42,14 @@ COUNT_DEALS_BASE = SQL("""
 """)
 
 SORT_COLUMNS = {
-    "rent_psf":   SQL("d.rent_psf"),
-    "size_sqft":  SQL("d.size_sqft"),
-    "created_at": SQL("d.created_at"),
+    "tenant_name": SQL("t.name"),
+    "street":      SQL("p.street"),
+    "city":        SQL("p.city"),
+    "state":       SQL("p.state"),
+    "size_sqft":   SQL("d.size_sqft"),
+    "rent_psf":    SQL("d.rent_psf"),
+    "lease_type":  SQL("d.lease_type"),
+    "start_date":  SQL("d.start_date"),
+    "source":      SQL("d.source"),
+    "created_at":  SQL("d.created_at"),
 }
