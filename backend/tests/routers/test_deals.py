@@ -151,3 +151,35 @@ def test_list_deals_pagination_second_page(client, db):
     assert len(body["items"]) == 2
     rents = [float(i["rent_psf"]) for i in body["items"]]
     assert rents == [40.00, 55.00]
+
+
+def test_search_underscore_not_wildcard(client, db):
+    """_ in search must be escaped; without escaping it matches any single char."""
+    seed_deal(db, tenant="Tenant_Underscore", street="100 Oak St", city="Boston", state="MA")
+    seed_deal(db, tenant="TenantXUnderscore", street="200 Oak St", city="Boston", state="MA")
+
+    page = client.get("/deals", params={"search": "Tenant_"}).json()
+    # Escaped pattern: %Tenant\_%  → matches only "Tenant_Underscore", not "TenantXUnderscore"
+    assert page["total"] == 1
+    assert page["items"][0]["tenant_name"] == "Tenant_Underscore"
+
+
+def test_search_backslash_literal(client, db):
+    r"""\ in search must be escaped; without escaping it corrupts the LIKE pattern."""
+    seed_deal(db, tenant=r"Back\Slash", street="1 Pine St", city="Austin", state="TX")
+
+    page = client.get("/deals", params={"search": r"Back\Slash"}).json()
+    assert page["total"] == 1
+    assert page["items"][0]["tenant_name"] == r"Back\Slash"
+
+
+def test_page_beyond_total_returns_empty_items(client, db):
+    """page=10 with only 1 deal returns items=[], total=1 — not a 404."""
+    seed_deal(db, tenant="Solo", street="1 Main St", city="Denver", state="CO")
+
+    page = client.get(
+        "/deals", params={"city": "Denver", "state": "CO", "page": 10}
+    ).json()
+    assert page["total"] == 1
+    assert page["items"] == []
+    assert page["page"] == 10
