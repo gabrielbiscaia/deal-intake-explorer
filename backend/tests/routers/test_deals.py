@@ -171,5 +171,3 @@ def test_search_backslash_literal(client, db):
     page = client.get("/deals", params={"search": r"Back\Slash"}).json()
     assert page["total"] == 1
     assert page["items"][0]["tenant_name"] == r"Back\Slash"
-
-

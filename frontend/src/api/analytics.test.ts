@@ -7,7 +7,7 @@ vi.mock('./client', async (importOriginal) => {
 })
 
 import { getMarketSummary } from './analytics'
-import { request } from './client'
+import { request, ApiError } from './client'
 
 const mockRequest = vi.mocked(request)
 
@@ -85,7 +85,6 @@ describe('getMarketSummary', () => {
   })
 
   it('propagates ApiError from request', async () => {
-    const { ApiError } = await import('./client')
     mockRequest.mockRejectedValueOnce(new ApiError(422, 'Validation error', null))
     await expect(
       getMarketSummary({ city: 'Miami', state: 'FL' }),
