@@ -159,7 +159,8 @@ def test_search_underscore_not_wildcard(client, db):
     seed_deal(db, tenant="TenantXUnderscore", street="200 Oak St", city="Boston", state="MA")
 
     page = client.get("/deals", params={"search": "Tenant_"}).json()
-    # Escaped pattern: %Tenant\_%  → matches only "Tenant_Underscore", not "TenantXUnderscore"
+    # Behavioral contract: '_' must be treated literally, not as a wildcard.
+    # If escaping regresses, both seeded tenants would match this search.
     assert page["total"] == 1
     assert page["items"][0]["tenant_name"] == "Tenant_Underscore"
 
