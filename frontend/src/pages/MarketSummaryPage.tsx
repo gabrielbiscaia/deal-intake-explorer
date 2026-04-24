@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Inbox } from 'lucide-react';
 import { getMarketSummary } from '../api/analytics';
+import { getLocations } from '../api/deals';
 import { Spinner } from '../components/atoms';
 import { ErrorBanner, StatCard } from '../components/molecules';
 import {
@@ -8,14 +9,17 @@ import {
   LeaseTypeBreakdown,
 } from '../components/organisms';
 import { EMPTY_GLYPH, formatRent } from '../components/organisms/dealsFormat';
+import { Button } from '@/components/ui/button';
 import {
   LEASE_TYPES,
   type LeaseType,
+  type LocationsByState,
   type MarketSummary,
   type MarketSummaryParams,
 } from '../types/deals';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
+type LocationsStatus = 'loading' | 'ready' | 'error';
 
 const countFormatter = new Intl.NumberFormat('en-US');
 
@@ -57,6 +61,40 @@ export function MarketSummaryPage() {
     useState<MarketSummaryParams | null>(null);
   const requestIdRef = useRef(0);
 
+  const [locations, setLocations] = useState<LocationsByState>({});
+  const [locationsStatus, setLocationsStatus] =
+    useState<LocationsStatus>('loading');
+  const [locationsError, setLocationsError] = useState<unknown>(null);
+
+  // Fetch the cascading state→city options. Re-used by mount, window focus,
+  // and the Retry button in the error state.
+  const loadLocations = useCallback(async () => {
+    setLocationsStatus('loading');
+    setLocationsError(null);
+    try {
+      const result = await getLocations();
+      setLocations(result);
+      setLocationsStatus('ready');
+    } catch (err) {
+      setLocationsError(err);
+      setLocationsStatus('error');
+    }
+  }, []);
+
+  /* The set-state-in-effect rule flags legitimate "fetch on mount + refetch
+   * on focus" — both are external-event-driven state updates, which is the
+   * pattern React itself documents. */
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    void loadLocations();
+    // Refetch on window focus so a user who imports deals in another tab
+    // sees the new options when they come back without a hard reload.
+    const onFocus = () => void loadLocations();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [loadLocations]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
   const handleSubmit = async (params: MarketSummaryParams) => {
     const id = ++requestIdRef.current;
     setSubmittedParams(params);
@@ -88,10 +126,30 @@ export function MarketSummaryPage() {
         <ErrorBanner error={error} onDismiss={() => setStatus('idle')} />
       )}
 
-      <CityStateForm
-        onSubmit={handleSubmit}
-        disabled={status === 'loading'}
-      />
+      {locationsStatus === 'loading' && (
+        <div className="py-4">
+          <Spinner label="Loading locations…" />
+        </div>
+      )}
+
+      {locationsStatus === 'error' && (
+        <div className="flex flex-col gap-3">
+          <ErrorBanner error={locationsError} />
+          <div>
+            <Button variant="outline" onClick={() => void loadLocations()}>
+              Retry
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {locationsStatus === 'ready' && (
+        <CityStateForm
+          onSubmit={handleSubmit}
+          locations={locations}
+          disabled={status === 'loading'}
+        />
+      )}
 
       {status === 'loading' && (
         <div className="py-4">

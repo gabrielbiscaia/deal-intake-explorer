@@ -83,6 +83,14 @@ export type MarketSummaryParams = {
   max_sqft?: number;
 };
 
+/**
+ * State -> list of cities that currently have deals. Keys are the state codes
+ * as stored in Postgres (2-char uppercase); cities are stored verbatim (case
+ * preserved). Used by the Market Summary form to cascade: pick state, then a
+ * city that actually exists there.
+ */
+export type LocationsByState = Record<string, string[]>;
+
 export type MarketSummary = {
   deal_count: number;
   // Coerced from Decimal-string by `api/analytics.ts`.

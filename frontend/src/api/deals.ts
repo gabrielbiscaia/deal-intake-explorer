@@ -5,6 +5,7 @@ import type {
   DealsListParams,
   DealsPage,
   ImportReport,
+  LocationsByState,
 } from '../types/deals';
 
 export function importDeals(raw: unknown[]): Promise<ImportReport> {
@@ -40,6 +41,16 @@ export async function listDeals(params: DealsListParams): Promise<DealsPage> {
     ...raw,
     items: raw.items.map(coerceItem),
   };
+}
+
+// Backend wraps the dict in { states: {...} } for future-proofing (room for
+// other metadata without breaking clients). Unwrap here so callers treat it
+// as a plain Record.
+export async function getLocations(): Promise<LocationsByState> {
+  const { states } = await request<{ states: LocationsByState }>(
+    '/deals/locations',
+  );
+  return states;
 }
 
 function coerceItem(raw: RawDeal): Deal {
