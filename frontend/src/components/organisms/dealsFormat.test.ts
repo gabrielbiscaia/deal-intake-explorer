@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
+  EMPTY_GLYPH,
   formatSqft,
   formatRent,
   formatStartDate,
@@ -7,8 +8,8 @@ import {
 } from './dealsFormat'
 
 describe('formatSqft', () => {
-  it('returns em-dash for null', () => {
-    expect(formatSqft(null)).toBe('—')
+  it('returns the empty glyph for null', () => {
+    expect(formatSqft(null)).toBe(EMPTY_GLYPH)
   })
 
   it('formats 10000 with thousands separator', () => {
@@ -29,20 +30,20 @@ describe('formatSqft', () => {
 })
 
 describe('formatRent', () => {
-  it('returns em-dash for null', () => {
-    expect(formatRent(null)).toBe('—')
+  it('returns the empty glyph for null', () => {
+    expect(formatRent(null)).toBe(EMPTY_GLYPH)
   })
 
-  it('returns em-dash for Infinity', () => {
-    expect(formatRent(Infinity)).toBe('—')
+  it('returns the empty glyph for Infinity', () => {
+    expect(formatRent(Infinity)).toBe(EMPTY_GLYPH)
   })
 
-  it('returns em-dash for -Infinity', () => {
-    expect(formatRent(-Infinity)).toBe('—')
+  it('returns the empty glyph for -Infinity', () => {
+    expect(formatRent(-Infinity)).toBe(EMPTY_GLYPH)
   })
 
-  it('returns em-dash for NaN', () => {
-    expect(formatRent(NaN)).toBe('—')
+  it('returns the empty glyph for NaN', () => {
+    expect(formatRent(NaN)).toBe(EMPTY_GLYPH)
   })
 
   it('formats integer as $N.00', () => {
@@ -59,8 +60,8 @@ describe('formatRent', () => {
 })
 
 describe('formatStartDate', () => {
-  it('returns em-dash for empty string', () => {
-    expect(formatStartDate('')).toBe('—')
+  it('returns the empty glyph for empty string', () => {
+    expect(formatStartDate('')).toBe(EMPTY_GLYPH)
   })
 
   it('returns original string when date is unparseable', () => {
@@ -74,7 +75,7 @@ describe('formatStartDate', () => {
     // via toLocaleDateString spy; this is the output-non-empty sanity check.
     const result = formatStartDate('2024-01-15')
     expect(result).toContain('2024')
-    expect(result).not.toBe('—')
+    expect(result).not.toBe(EMPTY_GLYPH)
   })
 
   it('calls Date.toLocaleDateString() with no options (default format)', () => {
@@ -88,8 +89,8 @@ describe('formatStartDate', () => {
 })
 
 describe('formatCreatedAt', () => {
-  it('returns em-dash for empty string', () => {
-    expect(formatCreatedAt('')).toBe('—')
+  it('returns the empty glyph for empty string', () => {
+    expect(formatCreatedAt('')).toBe(EMPTY_GLYPH)
   })
 
   it('returns original string when date is unparseable', () => {
@@ -100,7 +101,7 @@ describe('formatCreatedAt', () => {
     // Year is timezone-portable; day can shift at UTC boundaries across CI zones.
     const result = formatCreatedAt('2024-03-15T10:30:00Z')
     expect(result).toContain('2024')
-    expect(result).not.toBe('—')
+    expect(result).not.toBe(EMPTY_GLYPH)
   })
 
   it('calls toLocaleDateString with {year:numeric, month:short, day:numeric}', () => {
