@@ -1,8 +1,15 @@
-import { memo, type ChangeEvent } from 'react';
-import { Button } from '../atoms';
+import { memo } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { FormField } from '../molecules';
 import { PAGE_SIZES, type PageSize } from './dealsExplorer.types';
-import styles from './Pagination.module.css';
 
 type Props = {
   page: number;
@@ -24,55 +31,72 @@ function PaginationImpl({
   const from = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const to = Math.min(safePage * pageSize, total);
 
-  const sizeHandler = (e: ChangeEvent<HTMLSelectElement>) => {
-    onPageSizeChange(Number(e.target.value) as PageSize);
-  };
-
   return (
-    <div className={styles.bar}>
-      <div className={styles.range}>
+    <div className="flex flex-wrap items-center justify-between gap-4 py-3">
+      <div className="text-sm text-muted-foreground">
         {total === 0 ? (
           <>No results</>
         ) : (
           <>
-            Showing <strong>{from.toLocaleString()}</strong>–
-            <strong>{to.toLocaleString()}</strong> of{' '}
-            <strong>{total.toLocaleString()}</strong>
+            Showing{' '}
+            <strong className="text-foreground">{from.toLocaleString()}</strong>
+            –
+            <strong className="text-foreground">{to.toLocaleString()}</strong>{' '}
+            of{' '}
+            <strong className="text-foreground">
+              {total.toLocaleString()}
+            </strong>
           </>
         )}
       </div>
-      <div className={styles.controls}>
+      <div className="flex flex-wrap items-center gap-4">
         <FormField label="Per page" orientation="horizontal">
-          <select
-            className={styles.select}
-            value={pageSize}
-            onChange={sizeHandler}
+          <Select
+            value={String(pageSize)}
+            onValueChange={(next) => onPageSizeChange(Number(next) as PageSize)}
           >
-            {PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger size="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZES.map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </FormField>
-        <div className={styles.pager}>
+        <div className="inline-flex items-center gap-3">
           <Button
-            variant="secondary"
+            variant="outline"
+            size="sm"
             disabled={safePage <= 1}
             onClick={() => onPageChange(safePage - 1)}
+            aria-label="Previous page"
           >
+            <ChevronLeft aria-hidden="true" />
             Prev
           </Button>
-          <span className={styles.pageText}>
-            Page <strong>{safePage}</strong> of{' '}
-            <strong>{totalPages}</strong>
+          <span className="text-sm text-muted-foreground">
+            Page{' '}
+            <strong className="text-foreground tabular-nums">
+              {safePage}
+            </strong>{' '}
+            of{' '}
+            <strong className="text-foreground tabular-nums">
+              {totalPages}
+            </strong>
           </span>
           <Button
-            variant="secondary"
+            variant="outline"
+            size="sm"
             disabled={safePage >= totalPages}
             onClick={() => onPageChange(safePage + 1)}
+            aria-label="Next page"
           >
             Next
+            <ChevronRight aria-hidden="true" />
           </Button>
         </div>
       </div>
