@@ -65,19 +65,33 @@ export function MarketSummaryPage() {
   const [locationsStatus, setLocationsStatus] =
     useState<LocationsStatus>('loading');
   const [locationsError, setLocationsError] = useState<unknown>(null);
+  // Monotonic request id guards against stale-response races — if the user
+  // unmounts mid-fetch, or focus-refetches faster than the network resolves,
+  // only the latest request's result is committed. Higher than the caller id
+  // used for the market-summary request; different lifecycle, different guard.
+  const locationsRequestIdRef = useRef(0);
 
   // Fetch the cascading state→city options. Re-used by mount, window focus,
   // and the Retry button in the error state.
   const loadLocations = useCallback(async () => {
+    const id = ++locationsRequestIdRef.current;
     setLocationsStatus('loading');
     setLocationsError(null);
     try {
       const result = await getLocations();
+      if (locationsRequestIdRef.current !== id) return;
       setLocations(result);
       setLocationsStatus('ready');
     } catch (err) {
+      if (locationsRequestIdRef.current !== id) return;
       setLocationsError(err);
       setLocationsStatus('error');
+      // Locations failed — any previously-rendered summary card is now
+      // orphaned (the user can't drive a new query until Retry succeeds).
+      // Reset to idle so the stale result doesn't sit above the error banner.
+      setData(null);
+      setStatus('idle');
+      setSubmittedParams(null);
     }
   }, []);
 
@@ -91,7 +105,16 @@ export function MarketSummaryPage() {
     // sees the new options when they come back without a hard reload.
     const onFocus = () => void loadLocations();
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    return () => {
+      // Bump the request id so any in-flight fetch's late resolution is
+      // ignored — prevents setState-after-unmount. The exhaustive-deps rule
+      // warns about reading ref.current in cleanup; the warning is aimed at
+      // DOM refs that may repoint between effect-run and cleanup. This is a
+      // monotonic counter — we intentionally want the latest value here.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      locationsRequestIdRef.current++;
+      window.removeEventListener('focus', onFocus);
+    };
   }, [loadLocations]);
   /* eslint-enable react-hooks/set-state-in-effect */
 

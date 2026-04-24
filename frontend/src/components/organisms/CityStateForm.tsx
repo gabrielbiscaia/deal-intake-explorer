@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Combobox, FormField } from '../molecules';
 import { toastValidationError } from '@/lib/toast';
 import type { LocationsByState, MarketSummaryParams } from '../../types/deals';
+import { shouldClearCityOnStateChange } from './cityStateForm.logic';
 
 type Props = {
   onSubmit: (params: MarketSummaryParams) => void;
@@ -34,7 +35,7 @@ export function CityStateForm({ onSubmit, locations, disabled = false }: Props) 
   // state's list.
   const handleStateChange = (next: string | null) => {
     setState(next);
-    if (next === null || !(locations[next] ?? []).includes(city ?? '')) {
+    if (shouldClearCityOnStateChange(next, city, locations)) {
       setCity(null);
     }
   };

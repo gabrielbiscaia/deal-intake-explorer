@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { OutlierBadge } from '../atoms';
-import type { Deal, SortField } from '../../types/deals';
+import { SORT_FIELDS, type Deal, type SortField } from '../../types/deals';
 import { cn } from '@/lib/utils';
 import {
   formatCreatedAt,
@@ -32,20 +32,27 @@ type SortableColumn = {
   numeric?: boolean;
 };
 
-// Source-of-truth for column order + labels. Used to render the header row
-// and the body cells in the same sequence.
-const COLUMNS: SortableColumn[] = [
-  { key: 'tenant_name', label: 'Tenant' },
-  { key: 'street', label: 'Address' },
-  { key: 'city', label: 'City' },
-  { key: 'state', label: 'State' },
-  { key: 'size_sqft', label: 'Size (sqft)', numeric: true },
-  { key: 'rent_psf', label: 'Rent ($/SF)', numeric: true },
-  { key: 'lease_type', label: 'Lease type' },
-  { key: 'start_date', label: 'Start date' },
-  { key: 'source', label: 'Source' },
-  { key: 'created_at', label: 'Created' },
-];
+// Column metadata keyed by SortField so TypeScript rejects drift: a new value
+// in SORT_FIELDS forces an entry here, and a removed value removes it.
+// Iteration order of COLUMNS (below) comes from SORT_FIELDS — single source
+// of truth for both "what's sortable" and "what columns render in what order".
+const COLUMN_META: Record<SortField, { label: string; numeric?: boolean }> = {
+  tenant_name: { label: 'Tenant' },
+  street: { label: 'Address' },
+  city: { label: 'City' },
+  state: { label: 'State' },
+  size_sqft: { label: 'Size (sqft)', numeric: true },
+  rent_psf: { label: 'Rent ($/SF)', numeric: true },
+  lease_type: { label: 'Lease type' },
+  start_date: { label: 'Start date' },
+  source: { label: 'Source' },
+  created_at: { label: 'Created' },
+};
+
+const COLUMNS: SortableColumn[] = SORT_FIELDS.map((key) => ({
+  key,
+  ...COLUMN_META[key],
+}));
 
 const HEAD_CLS =
   'h-10 text-xs font-semibold uppercase tracking-wider text-muted-foreground';

@@ -45,12 +45,13 @@ export async function listDeals(params: DealsListParams): Promise<DealsPage> {
 
 // Backend wraps the dict in { states: {...} } for future-proofing (room for
 // other metadata without breaking clients). Unwrap here so callers treat it
-// as a plain Record.
+// as a plain Record. Defensive `?? {}` keeps consumers honest if the envelope
+// ever ships without `states` — downstream Object.keys stays safe.
 export async function getLocations(): Promise<LocationsByState> {
-  const { states } = await request<{ states: LocationsByState }>(
+  const payload = await request<{ states?: LocationsByState }>(
     '/deals/locations',
   );
-  return states;
+  return payload.states ?? {};
 }
 
 function coerceItem(raw: RawDeal): Deal {
