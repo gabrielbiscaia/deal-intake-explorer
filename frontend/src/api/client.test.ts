@@ -289,4 +289,48 @@ describe('request', () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response('plain text', { status: 200 }))
     expect(await request<string>('/healthz')).toBe('plain text')
   })
+
+  it('caller-supplied headers override defaults (last-write-wins merge order)', async () => {
+    // client.ts spreads `init.headers` LAST in the merge, so a caller can
+    // intentionally override Accept. If the spread order ever flips, this
+    // test catches it before silent contract drift ships to production.
+    mockFetch({})
+    await request('/healthz', {
+      headers: { Accept: 'text/plain', 'X-Custom': 'yes' },
+    })
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers['Accept']).toBe('text/plain')
+    expect(headers['X-Custom']).toBe('yes')
+  })
+
+  it('passes additional caller headers through alongside defaults', async () => {
+    // Ensures the merge doesn't clobber non-default headers when the
+    // caller supplies extras. Protects the common case of per-call
+    // correlation IDs, auth tokens, etc.
+    mockFetch({})
+    await request('/deals', {
+      headers: { 'X-Request-Id': 'abc-123' },
+    })
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers['Accept']).toBe('application/json') // default preserved
+    expect(headers['X-Request-Id']).toBe('abc-123')
+  })
+
+  it('silently drops Headers-instance input (documents spread limitation)', async () => {
+    // Spreading a Headers instance in an object literal yields {} because
+    // Headers has no own enumerable properties. client.ts does
+    // `{ ...init?.headers }` — callers MUST use plain objects. This test
+    // locks down current behavior so a future caller passing `new Headers()`
+    // isn't surprised silently. The day client.ts handles Headers explicitly,
+    // this assertion fails on purpose — a signal to update both sites.
+    mockFetch({})
+    const headerInput = new Headers({ 'X-Custom': 'value' })
+    await request('/healthz', { headers: headerInput })
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers['X-Custom']).toBeUndefined()
+    expect(headers['Accept']).toBe('application/json') // defaults still set
+  })
 })
