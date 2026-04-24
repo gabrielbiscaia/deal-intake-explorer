@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Button } from '../atoms';
-import { FormField } from '../molecules';
-import type { MarketSummaryParams } from '../../types/deals';
-import styles from './CityStateForm.module.css';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Combobox, FormField } from '../molecules';
+import { toastValidationError } from '@/lib/toast';
+import type { LocationsByState, MarketSummaryParams } from '../../types/deals';
+import { shouldClearCityOnStateChange } from './cityStateForm.logic';
 
 type Props = {
   onSubmit: (params: MarketSummaryParams) => void;
+  locations: LocationsByState;
   disabled?: boolean;
 };
 
@@ -17,23 +20,41 @@ function parseOptionalInt(raw: string): number | undefined {
   return Math.trunc(n);
 }
 
-export function CityStateForm({ onSubmit, disabled = false }: Props) {
-  const [city, setCity] = useState('');
-  const [state, setState] = useState('');
+export function CityStateForm({ onSubmit, locations, disabled = false }: Props) {
+  const [state, setState] = useState<string | null>(null);
+  const [city, setCity] = useState<string | null>(null);
   const [minSqft, setMinSqft] = useState('');
   const [maxSqft, setMaxSqft] = useState('');
 
-  const cityTrimmed = city.trim();
-  const stateTrimmed = state.trim();
-  const canSubmit = cityTrimmed !== '' && stateTrimmed !== '' && !disabled;
+  const availableStates = Object.keys(locations);
+  const availableCities = state ? locations[state] ?? [] : [];
+  const noLocations = availableStates.length === 0;
+
+  // Clear city inside the state-change handler — not a useEffect — so we
+  // never render a frame where city is set but doesn't belong to the new
+  // state's list.
+  const handleStateChange = (next: string | null) => {
+    setState(next);
+    if (shouldClearCityOnStateChange(next, city, locations)) {
+      setCity(null);
+    }
+  };
+
+  const canSubmit = !!state && !!city && !disabled;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canSubmit) return;
-    const params: MarketSummaryParams = {
-      city: cityTrimmed,
-      state: stateTrimmed,
-    };
+    if (disabled) return;
+    if (!state || !city) {
+      toastValidationError(
+        'State and City are required',
+        state
+          ? 'Pick a city from the selected state.'
+          : 'Pick a state first, then its city.',
+      );
+      return;
+    }
+    const params: MarketSummaryParams = { city, state };
     const min = parseOptionalInt(minSqft);
     const max = parseOptionalInt(maxSqft);
     if (min !== undefined) params.min_sqft = min;
@@ -42,34 +63,36 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <div className={styles.grid}>
-        <FormField label="City">
-          <input
-            className={styles.input}
-            type="text"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="Miami"
-            autoComplete="off"
-            required
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6"
+    >
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <FormField label="State">
+          <Combobox
+            value={state}
+            onValueChange={handleStateChange}
+            options={availableStates}
+            placeholder={noLocations ? 'No data imported' : 'Select state'}
+            searchPlaceholder="Search states…"
+            emptyMessage="No states match."
+            disabled={disabled || noLocations}
           />
         </FormField>
-        <FormField label="State">
-          <input
-            className={styles.input}
-            type="text"
-            value={state}
-            onChange={(e) => setState(e.target.value)}
-            placeholder="FL"
-            autoComplete="off"
-            maxLength={32}
-            required
+        <FormField label="City">
+          <Combobox
+            value={city}
+            onValueChange={setCity}
+            options={availableCities}
+            placeholder={state ? 'Select city' : 'Pick a state first'}
+            searchPlaceholder="Search cities…"
+            emptyMessage="No cities match."
+            disabled={disabled || !state}
           />
         </FormField>
         <FormField label="Sqft min">
-          <input
-            className={styles.input}
+          <Input
             type="number"
             min={0}
             step={100}
@@ -79,8 +102,7 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
           />
         </FormField>
         <FormField label="Sqft max">
-          <input
-            className={styles.input}
+          <Input
             type="number"
             min={0}
             step={100}
@@ -90,8 +112,8 @@ export function CityStateForm({ onSubmit, disabled = false }: Props) {
           />
         </FormField>
       </div>
-      <div className={styles.actions}>
-        <Button type="submit" variant="primary" disabled={!canSubmit}>
+      <div className="flex items-center justify-end gap-3">
+        <Button type="submit" disabled={!canSubmit}>
           Show summary
         </Button>
       </div>

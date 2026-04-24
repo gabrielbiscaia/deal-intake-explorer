@@ -42,7 +42,27 @@ COUNT_DEALS_BASE = SQL("""
 """)
 
 SORT_COLUMNS = {
-    "rent_psf":   SQL("d.rent_psf"),
-    "size_sqft":  SQL("d.size_sqft"),
-    "created_at": SQL("d.created_at"),
+    "tenant_name": SQL("t.name"),
+    "street":      SQL("p.street"),
+    "city":        SQL("p.city"),
+    "state":       SQL("p.state"),
+    "size_sqft":   SQL("d.size_sqft"),
+    "rent_psf":    SQL("d.rent_psf"),
+    "lease_type":  SQL("d.lease_type"),
+    "start_date":  SQL("d.start_date"),
+    "source":      SQL("d.source"),
+    "created_at":  SQL("d.created_at"),
 }
+
+# Distinct (state, city) pairs that actually have deals attached. Used by the
+# market-summary form to populate cascading state → city pickers with only
+# combinations that will produce non-empty results. INNER JOIN guards against
+# orphaned properties; ORDER lets the service stream into a dict in one pass
+# without a second sort.
+LIST_LOCATIONS_SQL = SQL("""
+    SELECT p.state, p.city
+    FROM properties p
+    JOIN deals d ON d.property_id = p.id
+    GROUP BY p.state, p.city
+    ORDER BY p.state, p.city
+""")

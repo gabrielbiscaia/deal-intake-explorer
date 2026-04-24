@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { FileSearch } from 'lucide-react';
 import { listDeals } from '../api/deals';
 import { Spinner } from '../components/atoms';
 import { ErrorBanner } from '../components/molecules';
@@ -10,7 +11,6 @@ import {
 } from '../components/organisms';
 import { useDealsUrlState } from '../hooks/useDealsUrlState';
 import type { Deal, DealsPage } from '../types/deals';
-import styles from './DealsExplorerPage.module.css';
 
 export function DealsExplorerPage() {
   const {
@@ -62,10 +62,10 @@ export function DealsExplorerPage() {
   const showTable = data !== null && data.items.length > 0;
 
   return (
-    <section className={styles.page}>
-      <header className={styles.header}>
-        <h1>Deals</h1>
-        <p>Browse, filter, and sort imported deals.</p>
+    <section className="flex flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="m-0">Deals</h1>
+        <p className="m-0">Browse, filter, and sort imported deals.</p>
       </header>
 
       <FilterBar
@@ -77,22 +77,33 @@ export function DealsExplorerPage() {
       {error !== null && <ErrorBanner error={error} onDismiss={dismissError} />}
 
       {initialLoading && (
-        <div className={styles.center}>
+        <div className="flex justify-center py-12">
           <Spinner label="Loading deals…" />
         </div>
       )}
 
       {(showTable || showEmpty) && (
         <div
-          className={styles.results}
+          className="relative flex flex-col gap-3"
           aria-live="polite"
           aria-busy={loading}
         >
-          {loading && data !== null && <div className={styles.loadingBar} />}
+          {loading && data !== null && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-0.5 left-0 right-0 h-0.5 rounded-sm bg-[linear-gradient(90deg,transparent,var(--primary),transparent)] bg-[length:200%_100%] animate-shimmer"
+            />
+          )}
           {showEmpty && (
-            <div className={styles.empty}>
-              <h2>No deals match these filters</h2>
-              <p>Try clearing filters or broadening the search.</p>
+            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-border bg-card px-6 py-12 text-center">
+              <FileSearch
+                aria-hidden="true"
+                className="size-10 text-muted-foreground"
+              />
+              <h2 className="m-0">No deals match these filters</h2>
+              <p className="m-0 text-sm text-muted-foreground">
+                Try clearing filters or broadening the search.
+              </p>
             </div>
           )}
           {showTable && data !== null && (

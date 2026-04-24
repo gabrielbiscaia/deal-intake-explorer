@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends
 from psycopg import Connection
 
 from app.db import get_db
-from app.schemas.deal import DealFilters, DealListOut
+from app.schemas.deal import DealFilters, DealListOut, LocationsOut
 from app.schemas.import_ import ImportReport
 from app.security import require_api_key
-from app.services.deals import list_deals
+from app.services.deals import list_deals, list_locations
 from app.services.import_deals import import_deals
 
 router = APIRouter(
@@ -23,6 +23,11 @@ FiltersDep = Annotated[DealFilters, Depends()]
 @router.get("", response_model=DealListOut)
 def list_deals_endpoint(filters: FiltersDep, db: DbDep) -> DealListOut:
     return list_deals(db, filters)
+
+
+@router.get("/locations", response_model=LocationsOut)
+def list_locations_endpoint(db: DbDep) -> LocationsOut:
+    return list_locations(db)
 
 
 @router.post("/import", response_model=ImportReport)

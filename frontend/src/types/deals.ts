@@ -38,7 +38,20 @@ export type ImportReport = {
   invalid: RowError[];
 };
 
-export type SortField = 'rent_psf' | 'size_sqft' | 'created_at';
+export const SORT_FIELDS = [
+  'tenant_name',
+  'street',
+  'city',
+  'state',
+  'size_sqft',
+  'rent_psf',
+  'lease_type',
+  'start_date',
+  'source',
+  'created_at',
+] as const;
+
+export type SortField = (typeof SORT_FIELDS)[number];
 export type SortOrder = 'asc' | 'desc';
 
 export type DealsListParams = {
@@ -69,6 +82,14 @@ export type MarketSummaryParams = {
   min_sqft?: number;
   max_sqft?: number;
 };
+
+/**
+ * State -> list of cities that currently have deals. Keys are the state codes
+ * as stored in Postgres (2-char uppercase); cities are stored verbatim (case
+ * preserved). Used by the Market Summary form to cascade: pick state, then a
+ * city that actually exists there.
+ */
+export type LocationsByState = Record<string, string[]>;
 
 export type MarketSummary = {
   deal_count: number;

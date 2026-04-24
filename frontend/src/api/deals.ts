@@ -5,6 +5,7 @@ import type {
   DealsListParams,
   DealsPage,
   ImportReport,
+  LocationsByState,
 } from '../types/deals';
 
 export function importDeals(raw: unknown[]): Promise<ImportReport> {
@@ -40,6 +41,17 @@ export async function listDeals(params: DealsListParams): Promise<DealsPage> {
     ...raw,
     items: raw.items.map(coerceItem),
   };
+}
+
+// Backend wraps the dict in { states: {...} } for future-proofing (room for
+// other metadata without breaking clients). Unwrap here so callers treat it
+// as a plain Record. Defensive `?? {}` keeps consumers honest if the envelope
+// ever ships without `states` — downstream Object.keys stays safe.
+export async function getLocations(): Promise<LocationsByState> {
+  const payload = await request<{ states?: LocationsByState }>(
+    '/deals/locations',
+  );
+  return payload.states ?? {};
 }
 
 function coerceItem(raw: RawDeal): Deal {

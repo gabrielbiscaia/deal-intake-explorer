@@ -10,6 +10,7 @@ import {
 import { useDebounced } from './useDebounced';
 import {
   LEASE_TYPES,
+  SORT_FIELDS,
   type DealsListParams,
   type LeaseType,
   type SortField,
@@ -35,7 +36,6 @@ export interface DealsUrlState {
 
 const DEFAULT_SORT: SortState = { field: 'created_at', order: 'desc' };
 const DEFAULT_PAGE_SIZE: PageSize = PAGE_SIZES[0];
-const SORT_FIELDS: readonly SortField[] = ['rent_psf', 'size_sqft', 'created_at'];
 const SORT_ORDERS: readonly SortOrder[] = ['asc', 'desc'];
 
 /**

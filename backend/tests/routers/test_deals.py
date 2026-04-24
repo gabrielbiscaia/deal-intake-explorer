@@ -183,3 +183,38 @@ def test_search_percent_not_wildcard(client, db):
     # Escaped: only the tenant with a literal % matches; "TenantXPercent" must not.
     assert page["total"] == 1
     assert page["items"][0]["tenant_name"] == "Tenant%Percent"
+
+
+# -------- GET /deals/locations -----------------------------------------------
+
+
+def test_locations_empty_db_returns_empty_states(client, db):
+    """Empty property table → states is {} (not null). Keeps the frontend's
+    Combobox empty-state branch simple — always iterate a dict, never a None."""
+    del db  # No seeds; rely on the per-test rollback fixture.
+    body = client.get("/deals/locations").json()
+    assert body == {"states": {}}
+
+
+def test_locations_groups_cities_by_state(client, db):
+    """Distinct (state, city) pairs group correctly — repeated pairs collapse,
+    different pairs within a state accumulate under the state key."""
+    _seed_fixture_set(db)
+    body = client.get("/deals/locations").json()
+    assert set(body["states"].keys()) == {"CA", "FL", "NY"}
+    # FL has two distinct cities (Miami + Miami Beach). Acme and Beta share
+    # Miami — that pair should appear once.
+    assert set(body["states"]["FL"]) == {"Miami", "Miami Beach"}
+    assert body["states"]["NY"] == ["New York"]
+    assert body["states"]["CA"] == ["San Francisco"]
+
+
+def test_locations_sorted_state_then_city(client, db):
+    """Dict insertion order is stable (Python 3.7+) and mirrors the SQL ORDER
+    BY (state ASC, city ASC). Clients iterating .items() or .values() get
+    alphabetical output with no client-side sort."""
+    _seed_fixture_set(db)
+    body = client.get("/deals/locations").json()
+    assert list(body["states"].keys()) == ["CA", "FL", "NY"]
+    # Within each state, cities are alphabetical — Miami < Miami Beach.
+    assert body["states"]["FL"] == ["Miami", "Miami Beach"]

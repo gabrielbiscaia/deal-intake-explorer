@@ -20,4 +20,14 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // shadcn/ui primitives are vendored from the shadcn CLI and intentionally
+  // co-locate component + cva variants in a single file. The react-refresh
+  // rule penalises that pattern; a full reload on edits to these files is
+  // acceptable since they barely change once installed.
+  {
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])

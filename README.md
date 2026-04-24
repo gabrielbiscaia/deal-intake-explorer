@@ -45,7 +45,7 @@ make lint    # ruff (backend) + eslint (frontend)
 
 ```
 backend/        FastAPI + psycopg service (raw SQL, no ORM)
-frontend/       React 19 + Vite + CSS Modules
+frontend/       React 19 + Vite + Tailwind v4 + shadcn/ui + Sonner
 docker-compose.yml
 Makefile        up | down | logs | seed | test | lint
 raw_deals.json  18 intentionally messy seed records
@@ -59,7 +59,7 @@ TODO.md         phased execution plan + normalization rules
 - `schema.sql` on startup instead of Alembic — take-home scope; schema changes require `docker compose down -v`.
 - Exact-match dedupe on `sha256(lower(tenant)|street|city|state|start_date)` — safe but brittle; fuzzy matching deferred.
 - CORS `allow_origins=["*"]` for dev — deployment origin isn't known.
-- CSS Modules + no UI framework — minimum complexity for 3 screens.
+- Tailwind v4 + shadcn/ui + Sonner (toasts) + lucide-react (icons) — no per-component CSS files, theme tokens in `frontend/src/index.css` via `@theme inline`. Dark mode follows `prefers-color-scheme` — no toggle.
 - Accumulated row errors, not fail-fast — `POST /deals/import` returns HTTP 200 with every bad row listed.
 
 ## What I'd do next
@@ -80,5 +80,3 @@ Already shipped (previously on this list): static API-key auth (opt-in via `API_
 - [ASSIGNMENT.md](./ASSIGNMENT.md)
 - [TODO.md](./TODO.md)
 - [backend/README.md](./backend/README.md)
-- [backend/CLAUDE.md](./backend/CLAUDE.md)
-- [frontend/CLAUDE.md](./frontend/CLAUDE.md)

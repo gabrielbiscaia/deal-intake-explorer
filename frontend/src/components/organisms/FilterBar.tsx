@@ -1,9 +1,18 @@
-import { memo, type ChangeEvent } from 'react';
-import { Button } from '../atoms';
+import { memo, useRef, type ChangeEvent } from 'react';
+import { RotateCcw, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { FormField } from '../molecules';
 import { LEASE_TYPES, type LeaseType } from '../../types/deals';
+import { toastValidationError } from '@/lib/toast';
 import type { Filters } from './dealsExplorer.types';
-import styles from './FilterBar.module.css';
 
 type Props = {
   value: Filters;
@@ -11,12 +20,15 @@ type Props = {
   onReset: () => void;
 };
 
-const LEASE_OPTIONS: Array<{ value: '' | LeaseType; label: string }> = [
-  { value: '', label: 'Any' },
-  ...LEASE_TYPES.map((v) => ({ value: v, label: v })),
-];
+// Sentinel value for the "Any" option — shadcn Select disallows empty string
+// item values, but our Filters type uses '' for "no lease filter".
+const ANY = '__any__';
 
 function FilterBarImpl({ value, onChange, onReset }: Props) {
+  // Remember the last invalid range we toasted about so we don't spam the
+  // user on every blur of the same broken pair.
+  const toastedRef = useRef<string>('');
+
   const set = <K extends keyof Filters>(key: K, next: Filters[K]) => {
     onChange({ ...value, [key]: next });
   };
@@ -26,33 +38,62 @@ function FilterBarImpl({ value, onChange, onReset }: Props) {
       set(key, e.target.value);
     };
 
-  const leaseHandler = (e: ChangeEvent<HTMLSelectElement>) => {
-    set('leaseType', e.target.value as '' | LeaseType);
-  };
+  const rangeBlurHandler =
+    (
+      minKey: 'minSqft' | 'minRent',
+      maxKey: 'maxSqft' | 'maxRent',
+      rangeLabel: string,
+    ) =>
+    () => {
+      const minStr = value[minKey];
+      const maxStr = value[maxKey];
+      if (minStr === '' || maxStr === '') {
+        toastedRef.current = '';
+        return;
+      }
+      const min = Number(minStr);
+      const max = Number(maxStr);
+      if (!Number.isFinite(min) || !Number.isFinite(max)) return;
+      if (min <= max) {
+        toastedRef.current = '';
+        return;
+      }
+      const fingerprint = `${minKey}:${minStr}|${maxKey}:${maxStr}`;
+      if (toastedRef.current === fingerprint) return;
+      toastedRef.current = fingerprint;
+      toastValidationError(
+        `${rangeLabel} min is greater than max`,
+        'The current filter will match nothing. Swap the values or clear one.',
+      );
+    };
 
   return (
-    <div className={styles.bar}>
-      <div className={styles.grid}>
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
         <FormField label="Search">
-          <input
-            className={styles.input}
-            type="text"
-            placeholder="Tenant or address…"
-            value={value.search}
-            onChange={textHandler('search')}
-          />
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="text"
+              placeholder="Tenant or address…"
+              value={value.search}
+              onChange={textHandler('search')}
+              className="pl-9"
+            />
+          </div>
         </FormField>
         <FormField label="City">
-          <input
-            className={styles.input}
+          <Input
             type="text"
             value={value.city}
             onChange={textHandler('city')}
           />
         </FormField>
         <FormField label="State">
-          <input
-            className={styles.input}
+          <Input
             type="text"
             maxLength={2}
             value={value.state}
@@ -60,61 +101,69 @@ function FilterBarImpl({ value, onChange, onReset }: Props) {
           />
         </FormField>
         <FormField label="Lease type">
-          <select
-            className={styles.input}
-            value={value.leaseType}
-            onChange={leaseHandler}
+          <Select
+            value={value.leaseType === '' ? ANY : value.leaseType}
+            onValueChange={(next) => {
+              set('leaseType', next === ANY ? '' : (next as LeaseType));
+            }}
           >
-            {LEASE_OPTIONS.map((opt) => (
-              <option key={opt.value || 'any'} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Any" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ANY}>Any</SelectItem>
+              {LEASE_TYPES.map((lt) => (
+                <SelectItem key={lt} value={lt}>
+                  {lt}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </FormField>
         <FormField label="Sqft min">
-          <input
-            className={styles.input}
+          <Input
             type="number"
             min={0}
             step={1}
             value={value.minSqft}
             onChange={textHandler('minSqft')}
+            onBlur={rangeBlurHandler('minSqft', 'maxSqft', 'Sqft')}
           />
         </FormField>
         <FormField label="Sqft max">
-          <input
-            className={styles.input}
+          <Input
             type="number"
             min={0}
             step={1}
             value={value.maxSqft}
             onChange={textHandler('maxSqft')}
+            onBlur={rangeBlurHandler('minSqft', 'maxSqft', 'Sqft')}
           />
         </FormField>
         <FormField label="Rent min ($/SF)">
-          <input
-            className={styles.input}
+          <Input
             type="number"
             min={0}
             step={0.01}
             value={value.minRent}
             onChange={textHandler('minRent')}
+            onBlur={rangeBlurHandler('minRent', 'maxRent', 'Rent')}
           />
         </FormField>
         <FormField label="Rent max ($/SF)">
-          <input
-            className={styles.input}
+          <Input
             type="number"
             min={0}
             step={0.01}
             value={value.maxRent}
             onChange={textHandler('maxRent')}
+            onBlur={rangeBlurHandler('minRent', 'maxRent', 'Rent')}
           />
         </FormField>
       </div>
-      <div className={styles.actions}>
-        <Button variant="secondary" onClick={onReset}>
+      <div className="flex justify-end">
+        <Button variant="ghost" size="sm" onClick={onReset}>
+          <RotateCcw aria-hidden="true" />
           Reset
         </Button>
       </div>
